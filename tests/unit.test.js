@@ -629,6 +629,30 @@ t('history chart: a session point is the working weight, not the heaviest set', 
   A.strictEqual(pts[pts.length - 1].weight, 30);
 });
 
+// --- smoke runner: a spawn that never ran is not an expected failure ---
+// Moved from the retired .claude/hooks/guard.test.js. Commit d74fd38 fixed a
+// spawn that failed on Windows and still read as "smoke XFAIL (expected)",
+// so npm run check passed without launching a browser. A spawn with no exit
+// status must exit 1 and must not claim XFAIL.
+var classify = require('./smoke-run.js').classify;
+[
+  [1, { error: new Error('spawn npx.cmd EINVAL'), status: null }, true, 'spawn error, row 1 OPEN'],
+  [1, { error: new Error('spawn npx.cmd EINVAL'), status: null }, false, 'spawn error, row 1 DONE'],
+  [1, { status: null, signal: 'SIGTERM' }, true, 'killed by a signal, row 1 OPEN'],
+  [1, { status: null, signal: null }, true, 'null status with no error, row 1 OPEN'],
+  [1, {}, true, 'undefined status, row 1 OPEN'],
+  [0, { status: 1, signal: null }, true, 'real failing run is still XFAIL'],
+  [0, { status: 0, signal: null }, true, 'real passing run is XPASS'],
+  [0, { status: 0, signal: null }, false, 'real passing run, enforcing'],
+  [1, { status: 1, signal: null }, false, 'real failing run, enforcing']
+].forEach(function (c) {
+  t('smoke runner: ' + c[3], function () {
+    var v = classify(c[1], c[2]);
+    A.strictEqual(v.code, c[0]);
+    if (c[0] === 1) A.ok(!/XFAIL/.test(v.msg), 'a non-result must not read as XFAIL');
+  });
+});
+
 // --- summary -----------------------------------------------------------
 console.log('');
 if (failed.length) {

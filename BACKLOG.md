@@ -119,10 +119,13 @@ later keeps its own number rather than renumbering the rows below it.
 | 94 | DONE     | -       | Independent review fixes: clip download moved from activate to install (activate held page opens ~30s on slow signal; now ~170ms); tapping away to close the keyboard no longer logs a set; a timed set never logs after Finish early -> Back; a finished rest does not re-cue after a remount; an empty or invalid backup is refused, the replaced history is kept in wk-lg-prev, the confirm mentions an open workout; saveAndFinish sorts newest-first; inverted Range returns 416. |
 | 44 | PROPOSED |  | **DECIDED: Firestore, keyed by a passphrase Sam chooses.** Silent backup mirror: after each `saveAndFinish`, `applyImport` and `deleteLog`, write the log array to Firestore under a document path derived from the passphrase (hash it; never keep it in the page source); on boot, if local logs are empty and a passphrase is set, offer restore. Settings shows "last backed up" and a field to set the passphrase. Local storage stays the primary copy and the app works offline; a failed write retries on the next open and never blocks a save. Needs Sam to create the Firebase project, enable Firestore and paste the web config; the loop must not deploy rules. / Why: history lives only in this browser's storage, which iOS can clear, and an export is never going to be done by hand. Touches data-loss tokens `saveAndFinish`, `applyImport`, `validateLogs` and `S.set(KEYS.logs, ...)`. **Size: HOURS.** SUPERVISED. |
 
-## Harness work (supervised session, not loop rows)
+## Harness work (not batch rows)
 
-These edit files the loop cannot write, so they wait for `sh sup.sh`. They are
-listed here so the next session starts from the plan rather than from memory.
+These edit files a batch cannot write, so each waits for Sam to ask for it in
+its own thread. `run.sh`, `sup.sh` and the `.claude/` guard were retired on
+2026-12-05 when batches moved to cloud threads, so items naming them need
+rethinking first. They are listed here so the next session starts from the
+plan rather than from memory.
 
 - Fresh-context reviewer agent that runs `npm run check` itself and ends with
   CLEAN or FINDINGS in 20 lines; `run.sh` parses the verdict and gives the

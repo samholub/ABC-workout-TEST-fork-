@@ -51,57 +51,62 @@ build has no clip. `manifest` and icons are inlined as data URIs in
 
 ## `reference/`
 
-History and rationale, not instructions or current state. The loop does not
+History and rationale, not instructions or current state. A batch does not
 read this folder.
 
 ## Deploy fact
 
 `main` is production. GitHub Pages serves it, so **any commit pushed to `main`
 is live on the user's phone within about a minute.** There is no staging step
-and no build. Treat `main` as untouchable.
+and no build. Treat `main` as untouchable. `main` is branch-protected: it
+changes only through a pull request. Every pull request gets its own Firebase
+preview from `.github/workflows/preview.yml`, which comments the link on the
+pull request; the preview expires after 7 days.
 
 ## Data-loss tokens
 
 These identifiers read or destroy the user's only copy of their training
-history. Any diff that touches one needs an explicit note in `REPORT.md`
-saying what changed and how to verify it on a phone:
+history. Any diff that touches one needs an explicit note in the pull request
+body saying what changed and how to verify it on a phone:
 
 - `S.set(KEYS.logs, ...)` — overwrites the entire log array.
 - `clearDraft` — deletes the in-progress session draft.
 - `clearAll` — wipes logs, state, weights and videos.
 - `saveAndFinish` — the only path that writes a completed session.
-- `applyImport` — replaces all data with an imported file.
+- `readRestore` / `applyRestore` — reads a backup file and, once confirmed,
+  replaces the history with it (the replaced history is kept in
+  `wk-lg-prev`).
 - `validateLogs` — silently drops log entries that fail its shape check.
 
-## Loop rules
+**Storage is off-limits.** The `KEYS` localStorage keys, the IndexedDB mirror
+(`WorkoutAppDB`) and the backup JSON shape (`logs` / `wk-lg`, read by
+`readRestore`) do not change. A row that would change any of them is marked
+`BLOCKED` with a one-line question.
 
-1. **Never write to `main`.** Work happens on `auto/<date>` branches; `main`
-   only changes through a reviewed pull request that the user merges.
-   `run.sh` cuts `auto/<date>` from `main` itself, after checking that local
-   `main` matches `origin/main`, and starting the loop from `main` is the
-   normal case. A worker session is already on that branch when it starts and
-   must not create, switch or delete branches. `run.sh` refuses to start only
-   when `auto/<date>` already exists carrying commits that are not on `main` —
-   that is a previous run's work, and it needs merging or deleting first.
+## Batch rules
+
+A batch is a cloud thread started when Sam says "Run the next batch". It works
+up to 5 rows, runs the review, and opens one pull request.
+
+1. **Never write to `main`.** Work on the branch the thread was given, cut
+   from current `main`. Do not create, switch, merge or delete branches. If
+   that branch already carries commits that are not on `main`, stop and say
+   so: that is earlier work that needs merging or deleting first.
 2. **One backlog row per commit.** Take the top `OPEN` row in `BACKLOG.md`,
    fix exactly that, and stop. No feature work, no drive-by refactors, no
    reformatting of untouched lines.
 3. **`npm run check` must pass before committing.** It runs `gate` (syntax
-   and encoding), `test` (unit fixtures) and `smoke` (Playwright). On
-   failure: `git checkout -- .`, mark the row `BLOCKED` with the reason,
-   and exit non-zero. Do not "fix" a failing check by weakening the test.
-4. **Only these paths are writable**: `index.html`, `sw.js`, `BACKLOG.md`,
-   `REPORT.md`, `tests/`. A `PreToolUse` hook in `.claude/settings.json`
-   enforces this, along with denying any branch-moving git command that names
-   `main`, `git reset --hard`, `rm -rf`, and unscoped `firebase deploy`.
-   The harness files themselves — `run.sh`, `sup.sh`, `.claude/`,
-   `.gitignore`, `.gitattributes`, `package.json`, `firebase.json`,
-   `CLAUDE.md` — are edited **only in a supervised session with the hook
-   parked**, which is what `sh sup.sh` sets up: it refuses unless `main` is
-   checked out clean, parks the hook, runs an interactive Claude in the repo
-   root, restores the hook on every exit path, and exits non-zero if
-   `.claude/` no longer matches `main`. The loop never edits its own
-   boundary.
+   and encoding), `test` (unit fixtures) and `smoke` (Playwright). On a pass,
+   commit as `W<n>: <short row title>`, then set the row `DONE` with the
+   commit hash. On a failure: `git checkout -- .`, mark the row `BLOCKED`
+   with the reason, commit only `BACKLOG.md`, and end the batch, since later
+   rows may depend on it. Do not "fix" a failing check by weakening the test.
+4. **Only these paths are writable in a batch**: `index.html`, `sw.js`,
+   `BACKLOG.md`, `tests/`. Everything else is a harness file — `CLAUDE.md`,
+   `package.json`, `firebase.json`, `.github/`, `.gitignore`,
+   `.gitattributes` and the rest — and changes only in a thread where Sam
+   asked for that change, as its own pull request. A batch never edits its
+   own rules.
 5. **Do not restructure `index.html` to make testing easier.** The test
    harness slices the inline script by its section-header comments
    (`// 4.`, `// 6.`); keep those headers intact and keep sections 4 and 5
@@ -109,6 +114,21 @@ saying what changed and how to verify it on a phone:
 6. **Preserve newest-first log ordering** in anything that writes `KEYS.logs`.
 7. When a change touches a data-loss token, say so in the commit body.
 8. The spine — `nextCycleState`/`computeNextSession`, `getRec`/`getRecReason`, `getProgression`, `getFatigueTrend` and the debrief's Next and load advice — has fixtures in `tests/unit.test.js`; any change to them must keep or extend those fixtures.
+9. **The Opus review.** After the last row, start a fresh reviewer subagent
+   on Opus and give it only this file and `git diff main...HEAD`. For each
+   row it writes: what Sam will see differently; the data-loss tokens the
+   diff touches, or "none", and if any, what changed and what could go
+   wrong; numbered phone steps from a cold open. Then anything that worries
+   it and anything that belongs in `BACKLOG.md` and is not there. The review
+   **fails the batch** if the diff changes any path outside rule 4's list;
+   then there is no pull request.
+10. **One pull request, one report.** If at least one row passed and the
+    review did not fail, push and open a pull request against `main` with
+    the review as its body, starting with a note if a row was `BLOCKED`.
+    Wait for the preview workflow's comment, then report once: the pull
+    request link, the preview link, the phone steps and any `BLOCKED`
+    question. If no row passed, open nothing and report the `BLOCKED`
+    question.
 
 ## Decision block
 

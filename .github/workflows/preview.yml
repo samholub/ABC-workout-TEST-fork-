@@ -1,0 +1,21 @@
+# Deploys every pull request to its own Firebase preview channel and comments
+# the link on the pull request. Never deploys to the live channel: production
+# is GitHub Pages, served from main.
+name: Preview
+on: pull_request
+permissions:
+  checks: write
+  contents: read
+  pull-requests: write
+jobs:
+  preview:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ABC_WORKOUT }}
+          projectId: abc-workout
+          expires: 7d
