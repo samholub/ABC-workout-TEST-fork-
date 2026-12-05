@@ -113,7 +113,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=114;
+var APP_VERSION=115;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -143,7 +143,7 @@ var MONO="'Barlow Condensed',sans-serif";
 var STYLES={
 // Row 107: every top row sits 12px lower than before, clear of iOS's own blur under the status bar.
 screen:{minHeight:"100dvh",display:"flex",flexDirection:"column",position:"relative",background:"transparent"},
-headerPad:{padding:"calc(26px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0,position:"sticky",top:0,zIndex:30,background:"transparent",pointerEvents:"none"},
+headerPad:{padding:"calc(18px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0,position:"sticky",top:0,zIndex:30,background:"transparent",pointerEvents:"none"},
 backBtn:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer",marginBottom:10},
 backBtnFlat:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer"},
 scrollBody:{flex:1,padding:"0 14px 14px"},
@@ -904,10 +904,10 @@ var RS=SESSIONS[rec];var letter=rec==="modC"?"C":rec==="TGU"?"T":rec;
 var exNames=RS.exercises.map(function(x){return x.name.replace(/-/g,"\u2011")}).join(", ");
 var dateLine=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});
 return e("div",{style:Object.assign({},STYLES.screen,{background:"radial-gradient(110% 50% at 18% -6%,"+RS.color+"2E,transparent 64%)"})},
-e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"flex-end",alignItems:"center",paddingBottom:6})},
+e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"flex-end",alignItems:"center",paddingBottom:6,marginBottom:-50})},
 e("button",{"aria-label":"Settings",className:"glass-btn fbtn",onClick:function(){setShowSettings(true)}},e(Icon,{n:"gear",size:22}))),
 e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBodyPx,{padding:"0 20px"})},
-e("div",{style:{fontSize:15,color:T.sec,fontWeight:500,marginBottom:4}},dateLine),
+e("div",{style:{fontSize:15,color:T.sec,fontWeight:500,marginBottom:4,minHeight:44,display:"flex",alignItems:"center",paddingRight:56}},dateLine),
 draftSession&&SESSIONS[draftSession.session]&&e("div",{style:{borderLeft:"3px solid "+T.acc,padding:"4px 0 4px 14px",margin:"8px 0 18px"}},
 e("div",{style:{fontSize:17,fontWeight:600,color:T.hi}},SESSIONS[draftSession.session].label+" is still open"),
 e("div",{style:{fontSize:14,color:T.sec,margin:"2px 0 12px"}},"Started "+new Date(draftSession.start).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})),
@@ -923,12 +923,12 @@ e("div",{style:{fontSize:14,color:RS.color,fontWeight:600}},"Recommended"),
 e("div",{style:{fontSize:26,fontWeight:700,color:T.hi,lineHeight:1.15,marginTop:2}},RS.label),
 e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.4,marginTop:6}},exNames),
 e("div",{style:{fontSize:14,color:T.mut,marginTop:6}},RS.time))),
-e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,paddingTop:14,borderTop:"1px solid "+T.inp}},
-e("div",{style:{fontSize:14,color:T.sec}},recReason),
-e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
-autoSaved&&e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px",marginBottom:4}},autoSaved),
+e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:18,paddingTop:14,borderTop:"1px solid "+T.inp}},
+e("div",{style:{minWidth:0}},e("div",{style:{fontSize:14,color:T.sec}},recReason),
 // Row 108: after 4 or more days off, a plain welcome instead of counting the gap.
-e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},daysSince!==null&&daysSince>=4?"Welcome back.":weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
+e("div",{style:{fontSize:14,color:T.mut,marginTop:3}},daysSince!==null&&daysSince>=4?"Welcome back.":weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":"."))),
+e("div",{style:{flexShrink:0,background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
+autoSaved&&e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px",marginBottom:4}},autoSaved),
 // Every other session: tap to see what is in it, then start it from there.
 e("div",{style:{marginTop:24}},
 e("div",{style:{fontSize:14,color:T.mut,padding:"0 6px 8px"}},"Other sessions"),
@@ -1022,10 +1022,10 @@ var feelKey=rdScore<=4?"rough":rdScore<=6?"ok":"good";
 var note=function(txt,clr){return e("div",{style:{borderLeft:"3px solid "+clr,padding:"2px 0 2px 12px",margin:"0 0 14px",fontSize:15,color:T.txt,lineHeight:1.45}},txt)};
 var seg=function(opts,cur,on){return e("div",{className:"glass seg",style:{display:"flex",borderRadius:16,padding:4,gap:4}},opts.map(function(o){var sel=cur===o.k;return e("button",{key:o.l,onClick:function(){on(o)},style:{flex:1,minHeight:44,borderRadius:9,border:"none",cursor:"pointer",fontSize:16,fontWeight:sel?600:500,background:sel?"rgba(255,255,255,.11)":"transparent",color:sel?T.hi:T.mut,boxShadow:sel?"inset 0 1px 0 rgba(255,255,255,.12)":"none"}},o.l)}))};
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(22px + env(safe-area-inset-top,0px)) 20px 8px"})},
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 8px",marginBottom:-52})},
 e("button",{"aria-label":"Cancel",className:"glass-btn fbtn",onClick:function(){clearDraft();home()}},e(Icon,{n:"back"}))),
-e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBody,{padding:"8px 20px 20px"})},
-e("div",{style:{display:"flex",alignItems:"baseline",gap:12,marginBottom:16}},
+e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBody,{padding:"0 20px 20px"})},
+e("div",{style:{display:"flex",alignItems:"baseline",gap:12,marginBottom:16,minHeight:44,paddingLeft:56,paddingTop:4,boxSizing:"border-box"}},
 e("div",{style:{fontSize:30,fontWeight:700,color:T.hi}},sess.label),
 e("div",{style:{fontSize:15,color:T.mut}},sess.time)),
 ctx.fatigue&&note(ctx.fatigue.msg,T.warn),
