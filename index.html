@@ -45,7 +45,13 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 .glass,.glass-btn,.sheet-in{corner-shape:squircle}
 /* Row 109: no header bar; the top row's buttons float over the page as round glass buttons. */
 .fbtn{width:44px;height:44px;border-radius:50%;corner-shape:round;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:#E6E2DA;font-size:20px;line-height:1;flex-shrink:0}
-.fbtn,.fpill{pointer-events:auto;background:linear-gradient(180deg,rgba(52,59,66,.78),rgba(36,41,47,.72))}
+.fbtn,.fpill{pointer-events:auto;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent 55%),#202426}
+/* Row 119: the ELIM app's glass (its .elim-glass, .elim-fade, .elim-sheet and .elim-dialog values): a darker tint with a top highlight, a lit rim brightest on top, a soft drop shadow; a solid fill where the phone cannot blur. */
+.fbtn,.fpill{border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.34)!important;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fbtn,.fpill{background:linear-gradient(180deg,rgba(255,255,255,.1),transparent 55%),rgba(24,27,29,.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}}
+.sheet-in,.pop-in{background:rgba(36,40,43,.9)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 48px rgba(0,0,0,.45)}
+/* A soft fade in the page colour behind the floating top row, once the page has scrolled, so Home's glow stays at rest. */
+html[data-scrolled] body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(94px + env(safe-area-inset-top,0px));z-index:29;pointer-events:none;background:linear-gradient(180deg,rgba(20,23,26,.94) 0%,rgba(20,23,26,.94) 70%,rgba(20,23,26,0) 100%)}
 /* Row 116: quiet actions are small grey chips. */
 .chip{height:32px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border:none;background:rgba(118,118,128,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#A3ABB0;font-size:14px;font-weight:500;cursor:pointer;pointer-events:auto;flex-shrink:0}
 .fpill{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;color:#E6E2DA;font-size:16px;cursor:pointer}
@@ -106,7 +112,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=111;
+var APP_VERSION=112;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -535,7 +541,7 @@ function useClosing(fn){var _c=useState(false);return [_c[0],function(){if(_c[0]
 // ── ProgressChart ──
 function ProgressChart(props){
 var data=props.data,exName=props.exName,_cl=useClosing(props.onClose),closing=_cl[0],onClose=_cl[1];
-if(!data||data.length<2)return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:20},onClick:onClose},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000dd"}}),e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",background:"#1D2125",borderRadius:16,padding:"24px 20px",border:"1px solid #272C31",maxWidth:360}},e("div",{style:{fontSize:14,color:"#A3ABB0"}},"Need at least 2 sessions to chart."),e("button",{onClick:onClose,style:{marginTop:12,padding:"8px 16px",background:"#272C31",border:"1px solid #353C42",borderRadius:8,color:"#E6E2DA",fontSize:13,cursor:"pointer"}},"Close")));
+if(!data||data.length<2)return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:20},onClick:onClose},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000dd"}}),e("div",{className:closing?"pop-in panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",background:"#1D2125",borderRadius:16,padding:"24px 20px",border:"1px solid #272C31",maxWidth:360}},e("div",{style:{fontSize:14,color:"#A3ABB0"}},"Need at least 2 sessions to chart."),e("button",{onClick:onClose,style:{marginTop:12,padding:"8px 16px",background:"#272C31",border:"1px solid #353C42",borderRadius:8,color:"#E6E2DA",fontSize:13,cursor:"pointer"}},"Close")));
 var W=320,H=180,P=35;
 var weights=data.map(function(d){return d.weight});
 var maxW=Math.max.apply(null,weights),minW=Math.min.apply(null,weights);
@@ -545,7 +551,7 @@ var line=pts.map(function(p){return p.x+","+p.y}).join(" ");
 var rpeClr=function(r){return r<=6?"#7FB38F":r<=7?"#E8BE6A":r<=8?"#D98B4B":"#D9735B"};
 return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:16},onClick:onClose},
 e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000dd"}}),
-e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",width:"100%",maxWidth:380,background:"#1D2125",borderRadius:16,padding:"20px 16px",border:"1px solid #272C31"}},
+e("div",{className:closing?"pop-in panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",width:"100%",maxWidth:380,background:"#1D2125",borderRadius:16,padding:"20px 16px",border:"1px solid #272C31"}},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
 e("div",{style:{fontSize:16,fontWeight:700,color:"#F0ECE4"}},exName),
 e("button",{onClick:onClose,style:{background:"#272C31",border:"none",borderRadius:8,color:"#A3ABB0",padding:"6px 10px",fontSize:12,cursor:"pointer"}},"Close")),
@@ -642,7 +648,7 @@ e("div",{style:{fontFamily:MONO,fontSize:22,fontWeight:500,color:T.mut}},(exerci
 }
 
 // ── ConfirmDialog ──
-function ConfirmDialog(props){var _cl=useClosing(props.onCancel),closing=_cl[0],cancel=_cl[1];return e("div",{style:STYLES.dialogOverlay,onClick:cancel},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000cc"}}),e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:STYLES.dialogBox},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi,marginBottom:8}},props.title),e("div",{style:{fontSize:14,color:T.sec,lineHeight:1.5,marginBottom:20}},props.message),e("div",{style:STYLES.footerBtnRow},e("button",{onClick:cancel,style:{flex:1,padding:"12px",background:T.inp,border:"1px solid "+T.brd,borderRadius:10,color:T.txt,fontSize:14,fontWeight:500,cursor:"pointer"}},"Cancel"),e("button",{onClick:props.onConfirm,style:{flex:1,padding:"12px",background:props.danger?T.errD:T.acc,border:"none",borderRadius:10,color:"#14171A",fontSize:14,fontWeight:600,cursor:"pointer"}},props.confirmLabel||"Confirm"))))}
+function ConfirmDialog(props){var _cl=useClosing(props.onCancel),closing=_cl[0],cancel=_cl[1];return e("div",{style:STYLES.dialogOverlay,onClick:cancel},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000cc"}}),e("div",{className:closing?"pop-in panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:STYLES.dialogBox},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi,marginBottom:8}},props.title),e("div",{style:{fontSize:14,color:T.sec,lineHeight:1.5,marginBottom:20}},props.message),e("div",{style:STYLES.footerBtnRow},e("button",{onClick:cancel,style:{flex:1,padding:"12px",background:T.inp,border:"1px solid "+T.brd,borderRadius:10,color:T.txt,fontSize:14,fontWeight:500,cursor:"pointer"}},"Cancel"),e("button",{onClick:props.onConfirm,style:{flex:1,padding:"12px",background:props.danger?T.errD:T.acc,border:"none",borderRadius:10,color:"#14171A",fontSize:14,fontWeight:600,cursor:"pointer"}},props.confirmLabel||"Confirm"))))}
 
 // ── SettingsSheet ──
 function SettingsSheet(props){var _cl=useClosing(props.onClose),closing=_cl[0],close=_cl[1];var _cr=useState(false),confirmReset=_cr[0],setConfirmReset=_cr[1];var _sr=useState(false),showReset=_sr[0],setShowReset=_sr[1];var fileRef=useRef(null);
@@ -1192,6 +1198,7 @@ e("div",{style:{fontSize:14,color:T.sec,marginBottom:32}},"The app crashed. Your
 e("div",{style:{display:"flex",gap:12,flexDirection:"column",width:"100%",maxWidth:280}},
 e("button",{onClick:exportBackup,style:{padding:"14px 20px",background:T.acc,border:"none",borderRadius:10,color:T.bg,fontSize:15,fontWeight:700,cursor:"pointer"}},"Export Backup"),
 e("button",{onClick:function(){window.location.reload()},style:{padding:"14px 20px",background:T.inp,border:"1px solid "+T.brd,borderRadius:10,color:T.txt,fontSize:15,fontWeight:600,cursor:"pointer"}},"Reload App")))}}
+window.addEventListener("scroll",function(){document.documentElement.toggleAttribute("data-scrolled",window.scrollY>4)},{passive:true});
 function bootApp(){RD.createRoot(document.getElementById("root")).render(e(AppBoundary,null,e(App)))}
 function tryIDBRecovery(){
 var critical=[KEYS.logs,KEYS.state,KEYS.weights];
