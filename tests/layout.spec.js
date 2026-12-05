@@ -1,4 +1,4 @@
-// Layout checks for the iPhone bottom edge (BACKLOG rows 104 and 105).
+// Layout checks for the iPhone bottom edge (BACKLOG rows 104 and 106) and corners (103).
 'use strict';
 var pw = require('@playwright/test');
 var test = pw.test;
@@ -16,28 +16,6 @@ test('the workout bottom bar is solid behind the "Tap anywhere" hint', async fun
   expect(bg).toContain('rgb(20, 23, 26) calc(100% - 18px)');
 });
 
-test('a short home-screen viewport drops the bottom inset and colours the band under a sheet', async function ({ page }) {
-  // iPhone 16 Pro (874pt screen) on iOS 26+: the viewport is short by the status bar twice over.
-  await page.addInitScript(function () {
-    Object.defineProperty(navigator, 'standalone', { get: function () { return true; } });
-    Object.defineProperty(screen, 'height', { get: function () { return 874; } });
-  });
-  await page.setViewportSize({ width: 402, height: 750 });
-  await page.goto('/index.html');
-  await expect(page.getByText('Recommended')).toBeVisible();
-  expect(await page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); })).toBe(true);
-  var foot = await page.evaluate(function () { return getComputedStyle(document.querySelector('.foot')).paddingBottom; });
-  expect(foot).toBe('8px');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByText('Rest between sets')).toBeVisible();
-  var bg = await page.evaluate(function () { return getComputedStyle(document.documentElement).backgroundColor; });
-  expect(bg).toBe('rgb(29, 33, 37)');
-
-  // A normal viewport (status bar only) keeps the inset.
-  await page.setViewportSize({ width: 402, height: 812 });
-  await expect.poll(function () { return page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); }); }).toBe(false);
-});
-
 test('cards, sheets and buttons ask for continuous corners (row 103)', async function ({ page }) {
   await page.goto('/index.html');
   await expect(page.getByText('Recommended')).toBeVisible();
@@ -47,3 +25,46 @@ test('cards, sheets and buttons ask for continuous corners (row 103)', async fun
   });
   expect(['squircle', 'superellipse(2)', 'unsupported']).toContain(shape);
 });
+
+test('the page scrolls as a whole, with the top row and bottom bar staying put (row 106)', async function ({ page }) {
+  await page.setViewportSize({ width: 402, height: 750 });
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await page.getByRole('button', { name: /Start lifting/i }).click();
+  await expect(page.getByText('0/9 sets', { exact: true })).toBeVisible();
+  var m = await page.evaluate(function () {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    var foot = document.querySelector('.foot').getBoundingClientRect();
+    var head = document.querySelector('[aria-label="Leave session"]').getBoundingClientRect();
+    return { scrolled: window.scrollY, footBottom: foot.bottom, vh: window.innerHeight, headTop: head.top };
+  });
+  expect(m.scrolled).toBeGreaterThan(0);
+  expect(Math.round(m.footBottom)).toBe(m.vh);
+  expect(m.headTop).toBeGreaterThanOrEqual(0);
+  expect(m.headTop).toBeLessThan(80);
+  // A new screen opens at its top.
+  await page.getByRole('button', { name: /Finish session early/ }).click();
+  await expect.poll(function () { return page.evaluate(function () { return window.scrollY; }); }).toBe(0);
+});
+
+test('the rest card pins below the top row, and Back to session keeps the place (row 106)', async function ({ page }) {
+  await page.setViewportSize({ width: 402, height: 750 });
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await page.getByRole('button', { name: /Start lifting/i }).click();
+  await page.getByRole('button', { name: '8', exact: true }).first().click();
+  await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
+  await page.evaluate(function () { window.scrollTo(0, 300); });
+  await page.waitForTimeout(300);
+  var pos = await page.evaluate(function () {
+    var head = document.querySelector('[aria-label="Leave session"]');
+    while (head && getComputedStyle(head).position !== 'sticky') head = head.parentElement;
+    var card = Array.prototype.filter.call(document.querySelectorAll('*'), function (el) { var cs = getComputedStyle(el); return cs.position === 'sticky' && cs.zIndex === '50'; })[0];
+    return { headBottom: head.getBoundingClientRect().bottom, cardTop: card.getBoundingClientRect().top, y: window.scrollY };
+  });
+  expect(pos.cardTop).toBeGreaterThanOrEqual(pos.headBottom - 1);
+  await page.getByRole('button', { name: /Finish session early/ }).click();
+  await page.getByRole('button', { name: /Back to session/ }).click();
+  await expect.poll(function () { return page.evaluate(function () { return window.scrollY; }); }).toBe(pos.y);
+});
+

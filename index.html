@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ABC Cycle Tracker</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ABC Workout">
 <meta name="theme-color" content="#14171A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,9 +17,12 @@
 <link rel="preload" crossorigin href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+/* Row 106: the page itself scrolls, as in the ELIM app; iOS 26 draws a scrolling page to the bottom edge but cuts a pinned frame short. */
+html,body{min-height:100%}
+/* Row 106: scrollIntoView and sticky cards stop below the pinned top row (83px on the workout). */
+html{scroll-padding-top:calc(96px + env(safe-area-inset-top,0px))}
 body{font-family:'Barlow',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;color:#F0ECE4}
-#root{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;display:flex;flex-direction:column}
+#root{position:relative;min-height:100dvh;display:flex;flex-direction:column}
 input,select,textarea,button{font-family:inherit}
 input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type="number"]{-moz-appearance:textfield}
@@ -36,30 +39,23 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 .glass-btn{border-top-color:rgba(255,255,255,.16)!important;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
 .hair+.hair{border-top:1px solid rgba(255,255,255,.065)}
 /* Bottom actions float over the page, which scrolls underneath them. */
-.foot{position:absolute;left:0;right:0;bottom:0;z-index:40;padding:30px 20px max(8px,calc(env(safe-area-inset-bottom) - 12px));background:linear-gradient(to top,rgba(20,23,26,.94) 48%,rgba(20,23,26,0));pointer-events:none}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:30px 20px max(8px,calc(env(safe-area-inset-bottom) - 12px));background:linear-gradient(to top,rgba(20,23,26,.94) 48%,rgba(20,23,26,0));pointer-events:none}
 .foot>*{pointer-events:auto}
 /* Row 103: Apple-style continuous corners on cards, sheets and buttons where the browser supports it. */
 .glass,.glass-btn,.sheet-in{corner-shape:squircle}
 .padfoot{padding-bottom:calc(106px + env(safe-area-inset-bottom)) !important}
-/* Row 105: iOS 26+ gives the home-screen app a viewport short by the status bar
-   (WebKit 301108), leaving a band at the bottom the app cannot draw in. That band
-   already clears the home indicator, so the app's own bottom inset is dropped, and
-   while a sheet is open the band takes the sheet's colour. */
-.vp-short .foot{padding-bottom:8px}
-.vp-short .padfoot{padding-bottom:106px !important}
-.vp-short .sheet-in{padding-bottom:20px !important}
-html:has(.sheet-in){background:#1D2125}
 .num{caret-color:transparent}
 .num:focus{background:rgba(217,164,65,.10)!important;border-radius:10px}
 input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
+/* Row 106: "backwards", so no transform stays on the screen after it eases in; a leftover transform would pin the floating bar to the page instead of the screen. */
 @keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
 @keyframes sheet-in{from{transform:translateY(100%)}to{transform:none}}
 @keyframes pop-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.screen-in{animation:screen-in .2s var(--ease) both}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in{animation:sheet-in .28s var(--ease) both}.pop-in{animation:pop-in .2s var(--ease) both}
+.screen-in{animation:screen-in .2s var(--ease) backwards}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in{animation:sheet-in .28s var(--ease) both}.pop-in{animation:pop-in .2s var(--ease) both}
 .seg>button{transition:background-color .12s ease,color .12s ease,transform .09s ease}
 .bar{width:100%;height:100%;transform-origin:left;transition:transform 1s linear}
 .row-solid{background:rgba(31,35,40,.92);border:1px solid rgba(255,255,255,.07);box-shadow:0 1px 0 rgba(255,255,255,.04) inset;content-visibility:auto;contain-intrinsic-size:auto 76px}
@@ -97,16 +93,13 @@ input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width
 // ========================================================================
 
 "use strict";
-// Row 105: mark a short home-screen viewport (see the .vp-short CSS). In portrait,
-// a gap to the screen height over 80px is more than the status bar alone.
-(function(){var mark=function(){var short=!!navigator.standalone&&window.innerHeight>window.innerWidth&&screen.height-window.innerHeight>80;document.documentElement.classList.toggle("vp-short",short)};mark();window.addEventListener("resize",mark)})();
 // Row 59: if React never loaded (offline with nothing cached), show a plain page
 // that can still save the training history, then stop.
 if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport=function(){var d={version:21,exportDate:new Date().toISOString(),emergency:true};["wk-lg","wk-st","wk-wt","wk-vd","wk-cr","wk-rs","wk-sc"].forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});d.logs=d["wk-lg"];d.state=d["wk-st"];d.weights=d["wk-wt"];saveJsonFile("abc-workout-backup-"+new Date().toISOString().slice(0,10)+".json",d)};document.body.innerHTML='<div style="font-family:sans-serif;color:#E6E2DA;background:#14171A;min-height:100vh;padding:40px 24px"><h2>App could not load</h2><p>No connection and the app files are not cached. Your history is still on this phone.</p><button onclick="__rawExport()" style="padding:14px 18px;font-size:16px;border-radius:10px;border:none;background:#D9A441;color:#1D2125">Save a backup</button><p style="color:#A3ABB0">Then reopen the app when you have signal.</p></div>';throw new Error("React unavailable")}
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=97;
+var APP_VERSION=103;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -134,12 +127,13 @@ var T={bg:"#14171A",card:"#1D2125",inp:"#272C31",brd:"#353C42",brdL:"#4A5259",mu
 // Numbers (weights, reps, timer) use the condensed cut: readable at a glance from the floor.
 var MONO="'Barlow Condensed',sans-serif";
 var STYLES={
-screen:{height:"100%",display:"flex",flexDirection:"column",position:"relative",background:"transparent"},
-headerPad:{padding:"calc(14px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0},
+// Row 107: every top row sits 12px lower than before, clear of iOS's own blur under the status bar.
+screen:{minHeight:"100dvh",display:"flex",flexDirection:"column",position:"relative",background:"transparent"},
+headerPad:{padding:"calc(26px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0,position:"sticky",top:0,zIndex:30,background:"linear-gradient(to bottom,#14171A 78%,rgba(20,23,26,0))"},
 backBtn:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer",marginBottom:10},
 backBtnFlat:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer"},
-scrollBody:{flex:1,overflowY:"auto",padding:"0 14px 14px",WebkitOverflowScrolling:"touch"},
-scrollBodyPx:{flex:1,overflowY:"auto",padding:"0 14px",display:"flex",flexDirection:"column",minHeight:0,WebkitOverflowScrolling:"touch"},
+scrollBody:{flex:1,padding:"0 14px 14px"},
+scrollBodyPx:{flex:1,padding:"0 14px",display:"flex",flexDirection:"column"},
 footerBar:{flexShrink:0,background:T.bg,borderTop:"1px solid "+T.inp,padding:"12px 14px 12px"},
 footerBtnRow:{display:"flex",gap:8},
 card:{background:T.card,border:"1px solid "+T.inp,borderRadius:12,padding:"12px 14px"},
@@ -480,7 +474,7 @@ function WorkTimer(props){var secs=props.secs||60;var _r=useState(secs),rem=_r[0
 useEffect(function(){if(fired.current&&props.onHold)props.onHold()},[]);
 useEffect(function(){var tick=function(){var r=Math.max(0,Math.ceil((endRef.current-Date.now())/1000));setRem(r);if(r<=0&&!fired.current){fired.current=true;clearInterval(id);props.onZero()}};var id=setInterval(tick,500);document.addEventListener("visibilitychange",tick);tick();return function(){clearInterval(id);document.removeEventListener("visibilitychange",tick)}},[]);
 var m=Math.floor(rem/60),s=rem%60,lines=(props.label||"").split("\n");
-return e("div",{className:"glass reveal",style:{position:"sticky",top:0,zIndex:50,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px"}},
+return e("div",{className:"glass reveal",style:{position:"sticky",top:"calc(83px + env(safe-area-inset-top,0px))",zIndex:50,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px"}},
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}},
 e("div",{style:{fontFamily:MONO,fontSize:60,lineHeight:0.95,fontWeight:700,color:T.hi,fontVariantNumeric:"tabular-nums"}},m+":"+s.toString().padStart(2,"0")),
 e("div",{style:{display:"flex",gap:8}},e("button",{onClick:props.onHold,style:{minHeight:48,padding:"10px 16px",borderRadius:24,border:"1px solid "+T.brd,background:"transparent",color:T.sec,fontSize:16,cursor:"pointer"}},"Hold"),
@@ -512,7 +506,7 @@ var pct=((duration-rem)/duration)*100;var m=Math.floor(rem/60),s=rem%60;
 // Row 52: countdown big enough to read from the floor, the next set under it.
 // It is the one brass element on screen while resting; at zero it turns green.
 var z=rem===0,lines=(props.nextLabel||"").split("\n");
-return e("div",{className:"glass reveal",style:{position:"sticky",top:0,zIndex:50,background:z?"rgba(47,74,58,.78)":undefined,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px",animation:z?"flash 0.6s 2":"none"}},
+return e("div",{className:"glass reveal",style:{position:"sticky",top:"calc(83px + env(safe-area-inset-top,0px))",zIndex:50,background:z?"rgba(47,74,58,.78)":undefined,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px",animation:z?"flash 0.6s 2":"none"}},
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}},
 e("div",{style:{fontFamily:MONO,fontSize:76,lineHeight:0.95,fontWeight:700,color:z?T.okL:T.accL,fontVariantNumeric:"tabular-nums"}},m+":"+s.toString().padStart(2,"0")),
 z?e("button",{onClick:onDone,style:{minHeight:48,padding:"10px 22px",borderRadius:24,border:"none",background:T.ok,color:T.bg,fontSize:17,fontWeight:700,cursor:"pointer"}},"Next")
@@ -750,6 +744,9 @@ var currentTarget=function(){if(!currentSession||!SESSIONS[currentSession])retur
 var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(!(ns[t.idx].rpe>0)&&PROG[t.ex.id])ns[t.idx].rpe=PROG[t.ex.id].rpe;if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
 logRef.current=logCurrent;
 var startWork=function(lead){if(logMode!=="timed")return;setWork({key:Date.now(),secs:workSecs+(lead||0),ends:Date.now()+(workSecs+(lead||0))*1000})};
+// Row 106: the page scrolls as a whole, so each screen opens at its top, except
+// Back to session from Complete, which returns to where the workout was.
+var prevScreen=useRef(screen),workoutY=useRef(0);useEffect(function(){var from=prevScreen.current;prevScreen.current=screen;try{window.scrollTo(0,from==="complete"&&screen==="workout"?workoutY.current:0)}catch(e){}},[screen]);useEffect(function(){if(screen!=="workout")return;var keep=function(){workoutY.current=window.scrollY};window.addEventListener("scroll",keep,{passive:true});return function(){window.removeEventListener("scroll",keep)}},[screen]);
 useEffect(function(){var checkRollover=function(){setTodayKey(getLocalDateKey())};checkRollover();var id=setInterval(checkRollover,60000);document.addEventListener("visibilitychange",checkRollover);return function(){clearInterval(id);document.removeEventListener("visibilitychange",checkRollover)}},[]);
 
 // Keep the screen awake while lifting (row 45): held on the workout and complete
@@ -883,7 +880,7 @@ var RS=SESSIONS[rec];var letter=rec==="modC"?"C":rec==="TGU"?"T":rec;
 var exNames=RS.exercises.map(function(x){return x.name.replace(/-/g,"\u2011")}).join(", ");
 var dateLine=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});
 return e("div",{style:Object.assign({},STYLES.screen,{background:"radial-gradient(110% 50% at 18% -6%,"+RS.color+"2E,transparent 64%)"})},
-e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"space-between",alignItems:"center",paddingBottom:6})},
+e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"space-between",alignItems:"center",paddingBottom:6,position:"relative",background:"transparent"})},
 e("div",{style:{fontSize:15,color:T.sec,fontWeight:500}},dateLine),
 e("button",{"aria-label":"Settings",onClick:function(){setShowSettings(true)},style:{background:"transparent",border:"none",padding:"8px 4px 8px 12px",cursor:"pointer",color:T.mut,fontSize:20,lineHeight:1}},"\u2699")),
 e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBodyPx,{padding:"0 20px"})},
@@ -905,7 +902,8 @@ e("div",{style:{fontSize:14,color:T.mut,marginTop:6}},RS.time))),
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,paddingTop:14,borderTop:"1px solid "+T.inp}},
 e("div",{style:{fontSize:14,color:T.sec}},recReason),
 e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
-e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
+// Row 108: after 4 or more days off, a plain welcome instead of counting the gap.
+e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},daysSince!==null&&daysSince>=4?"Welcome back.":weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
 // Every other session: tap to see what is in it, then start it from there.
 e("div",{style:{marginTop:24}},
 e("div",{style:{fontSize:14,color:T.mut,padding:"0 6px 8px"}},"Other sessions"),
@@ -932,12 +930,12 @@ var fmtSet=function(st){return st.weight&&st.reps?st.weight+" \u00d7 "+st.reps:s
 var inp={background:"rgba(0,0,0,.28)",border:"1px solid rgba(255,255,255,.08)",borderRadius:12,color:T.hi,padding:"12px 14px",fontSize:17,outline:"none",width:"100%",boxSizing:"border-box"};
 var numIn=function(w){return{background:"rgba(0,0,0,.28)",border:"1px solid rgba(255,255,255,.08)",borderRadius:10,color:T.hi,padding:"8px 4px",fontSize:20,textAlign:"center",outline:"none",fontFamily:MONO,width:w}};
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(6px + env(safe-area-inset-top,0px)) 20px 6px"})},
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 6px"})},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
 e("button",{onClick:closeHist,style:{background:"transparent",border:"none",color:T.sec,fontSize:17,padding:"10px 0",cursor:"pointer"}},"\u2190 Back"),
 !showAddLog&&e("button",{className:"glass-btn",onClick:function(){setShowAddLog(true);setTimeout(function(){var f=document.getElementById("add-log");if(f&&f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"start"})},30)},style:{borderRadius:18,color:T.txt,padding:"8px 16px",fontSize:16,cursor:"pointer"}},"Log past session")),
 e("div",{style:{fontSize:32,fontWeight:700,color:T.hi,marginTop:4}},"History")),
-e("div",{style:{flex:1,overflowY:"auto",padding:"8px 16px",paddingBottom:"calc(30px + env(safe-area-inset-bottom,0px))",WebkitOverflowScrolling:"touch"}},
+e("div",{style:{flex:1,padding:"8px 16px",paddingBottom:"calc(30px + env(safe-area-inset-bottom,0px))"}},
 showAddLog&&e("div",{id:"add-log",className:"glass reveal",style:{borderRadius:24,padding:"18px 16px",marginBottom:16,scrollMarginTop:8}},
 e("div",{style:{fontSize:20,fontWeight:700,color:T.hi,marginBottom:14}},"Log a past session"),
 e("div",{style:{fontSize:15,color:T.sec,marginBottom:6}},"Date"),
@@ -999,7 +997,7 @@ var feelKey=rdScore<=4?"rough":rdScore<=6?"ok":"good";
 var note=function(txt,clr){return e("div",{style:{borderLeft:"3px solid "+clr,padding:"2px 0 2px 12px",margin:"0 0 14px",fontSize:15,color:T.txt,lineHeight:1.45}},txt)};
 var seg=function(opts,cur,on){return e("div",{className:"glass seg",style:{display:"flex",borderRadius:16,padding:4,gap:4}},opts.map(function(o){var sel=cur===o.k;return e("button",{key:o.l,onClick:function(){on(o)},style:{flex:1,minHeight:44,borderRadius:9,border:"none",cursor:"pointer",fontSize:16,fontWeight:sel?600:500,background:sel?"rgba(255,255,255,.11)":"transparent",color:sel?T.hi:T.mut,boxShadow:sel?"inset 0 1px 0 rgba(255,255,255,.12)":"none"}},o.l)}))};
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(10px + env(safe-area-inset-top,0px)) 20px 8px"})},
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(22px + env(safe-area-inset-top,0px)) 20px 8px"})},
 e("button",{onClick:function(){clearDraft();home()},style:{background:"transparent",border:"none",color:T.sec,fontSize:16,padding:"8px 0",cursor:"pointer"}},"\u2190 Cancel"),
 e("div",{style:{display:"flex",alignItems:"baseline",gap:12,marginTop:6}},
 e("div",{style:{fontSize:30,fontWeight:700,color:T.hi}},sess.label),
@@ -1051,14 +1049,14 @@ var hasCarries=sess.exercises.some(function(ex){return ex.isCarry});
 var carryWarn=isDoubleSession&&hasCarries;
 
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(6px + env(safe-area-inset-top,0px)) 12px 10px"})},
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 12px 10px"})},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
 e("button",{"aria-label":"Leave session",onClick:home,style:{width:44,height:44,background:"transparent",border:"none",color:T.sec,fontSize:20,cursor:"pointer"}},"\u2715"),
 e("div",{style:{textAlign:"center"}},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi}},sess.label+(circuitMode?", circuit":"")),e("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginTop:1}},e("span",{style:{fontSize:14,color:T.mut}},done+"/"+total+" sets"),e(ElapsedClock,{start:start,targetMin:getAvgTime(currentSession,logs)||parseInt(sess.time)||15,done:done,total:total}))),
 e("div",{style:{display:"flex",alignItems:"center"}},warmupData&&e("button",{onClick:function(){setShowWarmupRef(!showWarmupRef)},style:{height:44,background:"transparent",border:"none",color:showWarmupRef?T.hi:T.mut,padding:"0 8px",fontSize:14,cursor:"pointer"}},"Warm-up"),e("button",{"aria-label":voice?"Mute voice cues":"Turn on voice cues",onClick:toggleVoice,style:{width:44,height:44,background:"transparent",border:"none",color:voice?T.txt:T.mut,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}},e("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},e("path",{d:"M4 9h4l5-4v14l-5-4H4z"}),voice?e("path",{d:"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"}):e("path",{d:"M17 9l5 6M22 9l-5 6"}))))),
 e("div",{style:{height:3,background:T.inp,borderRadius:2,margin:"8px 6px 0",overflow:"hidden"}},e("div",{className:"bar",style:{transform:"scaleX("+(done/total)+")",background:sess.color,transition:"transform .3s var(--ease)"}}))),
 showWarmupRef&&warmupData&&e("div",{style:{padding:"8px 16px",background:"#1F2226",borderBottom:"1px solid #353C42",flexShrink:0}},e("div",{style:{fontSize:12,fontWeight:600,color:"#E8BE6A",marginBottom:6}},warmupData.label),warmupData.steps.map(function(s,i){return e("div",{key:i,style:{fontSize:12,color:"#CFC9BD",lineHeight:1.5,marginBottom:3}},s)})),
-e("div",{className:"padfoot",onPointerDown:function(){var ae=document.activeElement;kbOpen.current=!!(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))},onClick:function(ev){var t=ev.target;if(t&&t.closest&&t.closest("button,input,a,select,textarea,label,[role=button],[data-notap]"))return;var ae=document.activeElement;if(kbOpen.current||(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))){kbOpen.current=false;if(ae&&ae.blur)ae.blur();return}if(floatTimer&&!restZero)return;logCurrent()},style:{flex:1,overflowY:"auto",padding:"12px 16px",WebkitOverflowScrolling:"touch"}},
+e("div",{className:"padfoot",onPointerDown:function(){var ae=document.activeElement;kbOpen.current=!!(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))},onClick:function(ev){var t=ev.target;if(t&&t.closest&&t.closest("button,input,a,select,textarea,label,[role=button],[data-notap]"))return;var ae=document.activeElement;if(kbOpen.current||(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))){kbOpen.current=false;if(ae&&ae.blur)ae.blur();return}if(floatTimer&&!restZero)return;logCurrent()},style:{flex:1,padding:"12px 16px"}},
 floatTimer&&e(RestTimer,{key:timerKey,duration:floatTimer.duration||restDur,ends:floatTimer.ends,adaptiveLabel:adaptiveRestLabel,nextCue:floatTimer.nextCue,nextLabel:floatTimer.nextLabel,onZero:function(){advanceCircuit(floatTimer.exId);setRestZero(true);if(logMode==="timed"){setFloatTimer(null);setAdaptiveRestLabel(null);startWork(0)}},onDone:function(){setFloatTimer(null);setAdaptiveRestLabel(null);setRestZero(false);advanceCircuit(floatTimer.exId);startWork(0)}}),
 work&&!floatTimer&&e(WorkTimer,{key:work.key,secs:work.secs,ends:work.ends,label:(function(){var t=currentTarget();return t?exLabel(t.ex)+"\n"+"Set "+(t.idx+1)+" of "+t.total:""})(),onZero:function(){setWork(null);if(logRef.current)logRef.current()},onDone:function(){setWork(null);if(logRef.current)logRef.current()},onHold:function(){setWork(null)}}),
 sess.exercises.map(function(ex){
@@ -1127,8 +1125,8 @@ debrief.push("Next: "+nextLabel+(balAdv?" \u2014 "+balAdv.msg:""));
 
 var nextLine=debrief.length?debrief[debrief.length-1]:null,advice=debrief.slice(0,-1);
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(6px + env(safe-area-inset-top,0px)) 20px 0"})},e("button",{onClick:function(){setScreen("workout")},style:{background:"transparent",border:"none",color:T.sec,fontSize:16,padding:"8px 0",cursor:"pointer"}},"\u2190 Back to session")),
-e("div",{className:"padfoot",style:{flex:1,overflowY:"auto",padding:"0 20px 20px",WebkitOverflowScrolling:"touch"}},
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 0"})},e("button",{onClick:function(){setScreen("workout")},style:{background:"transparent",border:"none",color:T.sec,fontSize:16,padding:"8px 0",cursor:"pointer"}},"\u2190 Back to session")),
+e("div",{className:"padfoot",style:{flex:1,padding:"0 20px 20px"}},
 e("div",{style:{padding:"18px 0 20px"}},
 e("div",{style:{fontSize:32,fontWeight:700,color:T.hi}},sess.label+" done"),
 e("div",{style:{display:"flex",gap:28,marginTop:12}},
