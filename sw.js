@@ -6,7 +6,7 @@ var APP_VERSION = 105;
 var CACHE_NAME = 'abc-workout-v' + APP_VERSION;
 // Spoken-cue clips (audio/) live in their own cache so a version bump does
 // not throw them away; bump this name only when the clips are re-recorded.
-var AUDIO_CACHE = 'abc-audio-1';
+var AUDIO_CACHE = 'abc-audio-2';
 // Every clip in audio/, downloaded once in the background after install so
 // cues play with no signal (row 88). tests/voice.spec.js checks this list
 // matches the folder.
