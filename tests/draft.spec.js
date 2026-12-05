@@ -26,3 +26,54 @@ test('a game plan opened and left with no logged set is not shown as open', asyn
   var newStart = await page.evaluate(function () { return JSON.parse(localStorage.getItem('wk-draft')).start; });
   expect(newStart).toBeGreaterThan(oldStart);
 });
+
+test('a session left unsaved yesterday is saved on the next open', async function ({ page }) {
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+
+  // A draft of Session A started yesterday at 18:00, last saved at 18:40,
+  // with two sets logged (one rated 8, one rated 9) and one open.
+  var startTs = await page.evaluate(function () {
+    var d = new Date(); d.setDate(d.getDate() - 1); d.setHours(18, 0, 0, 0);
+    var s = d.getTime();
+    var row = function (c, rpe) { return { weight: 30, reps: 10, rpe: rpe, completed: c, touched: c }; };
+    localStorage.setItem('wk-draft', JSON.stringify({
+      session: 'A', start: s, ts: s + 40 * 60000, readiness: null, warmup: null,
+      notes: { notes: '' }, sessionRPE: 0, activeEx: 'bss-a', circuitMode: false,
+      exData: { 'bss-a': [row(true, 8), row(true, 9), row(false, '')] }
+    }));
+    return s;
+  });
+  await page.reload();
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await expect(page.getByText(/ is still open$/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Recommended/ })).toContainText('Session B');
+
+  var stored = await page.evaluate(function () {
+    return { logs: JSON.parse(localStorage.getItem('wk-lg')), draft: localStorage.getItem('wk-draft') };
+  });
+  expect(stored.draft).toBeNull();
+  expect(stored.logs.length).toBe(1);
+  var log = stored.logs[0];
+  expect(log.session).toBe('A');
+  expect(new Date(log.date).getTime()).toBe(startTs);
+  expect(log.duration).toBe(40);
+  expect(log.sessionRPE).toBe(9);
+  expect(log.exercises[0].sets.length).toBe(2);
+});
+
+test('a session left open today is still offered to resume', async function ({ page }) {
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await page.evaluate(function () {
+    var s = Date.now() - 5 * 60000;
+    localStorage.setItem('wk-draft', JSON.stringify({
+      session: 'A', start: s, ts: Date.now(), readiness: null, warmup: null,
+      notes: { notes: '' }, sessionRPE: 0, activeEx: 'bss-a', circuitMode: false,
+      exData: { 'bss-a': [{ weight: 30, reps: 10, rpe: 8, completed: true, touched: true }] }
+    }));
+  });
+  await page.reload();
+  await expect(page.getByText(/ is still open$/)).toBeVisible();
+  expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(0);
+});
