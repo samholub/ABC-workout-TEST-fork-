@@ -38,6 +38,8 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 /* Bottom actions float over the page, which scrolls underneath them. */
 .foot{position:absolute;left:0;right:0;bottom:0;z-index:40;padding:30px 20px max(8px,calc(env(safe-area-inset-bottom) - 12px));background:linear-gradient(to top,rgba(20,23,26,.94) 48%,rgba(20,23,26,0));pointer-events:none}
 .foot>*{pointer-events:auto}
+/* Row 103: Apple-style continuous corners on cards, sheets and buttons where the browser supports it. */
+.glass,.glass-btn,.sheet-in{corner-shape:squircle}
 .padfoot{padding-bottom:calc(106px + env(safe-area-inset-bottom)) !important}
 /* Row 105: iOS 26+ gives the home-screen app a viewport short by the status bar
    (WebKit 301108), leaving a band at the bottom the app cannot draw in. That band
@@ -104,7 +106,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=95;
+var APP_VERSION=96;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}

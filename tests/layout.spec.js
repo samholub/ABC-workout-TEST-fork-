@@ -35,5 +35,15 @@ test('a short home-screen viewport drops the bottom inset and colours the band u
 
   // A normal viewport (status bar only) keeps the inset.
   await page.setViewportSize({ width: 402, height: 812 });
-  expect(await page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); })).toBe(false);
+  await expect.poll(function () { return page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); }); }).toBe(false);
+});
+
+test('cards, sheets and buttons ask for continuous corners (row 103)', async function ({ page }) {
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+  var shape = await page.evaluate(function () {
+    if (!CSS.supports('corner-shape', 'squircle')) return 'unsupported';
+    return getComputedStyle(document.querySelector('.glass')).getPropertyValue('corner-shape');
+  });
+  expect(['squircle', 'superellipse(2)', 'unsupported']).toContain(shape);
 });
