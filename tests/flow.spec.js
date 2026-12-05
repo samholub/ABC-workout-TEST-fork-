@@ -48,6 +48,7 @@ test('timed sets log themselves after the set time, and Hold stops it', async fu
   await page.clock.install();
   await page.goto('/index.html');
   await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await skipWarmup(page);
   await page.getByRole('button', { name: /Start lifting/i }).click();
   await expect(page.getByText('Logs itself at 0:00')).toBeVisible();
   await page.clock.fastForward(51000);
@@ -118,6 +119,14 @@ test('backup round trip: restore replaces the history after a confirm', async fu
 });
 
 // Review fixes (row 94).
+// Row 97: with a warm-up chosen the first set is logged by a tap, so the
+// timed-set tests that expect set 1 to count down skip the warm-up first.
+async function skipWarmup(page) {
+  await page.getByText(/^Warm-up: /).click();
+  await page.getByRole('button', { name: 'Skip warm-up' }).click();
+  await expect(page.getByText('Warm-up skipped')).toBeVisible();
+}
+
 async function startA(page) {
   await page.getByRole('button', { name: /^Session A/ }).last().click();
   await page.getByRole('button', { name: /Start lifting/i }).click();
@@ -143,7 +152,9 @@ test('timed set: Finish early, wait, Back to session logs nothing', async functi
   await page.addInitScript(fakeAudio);
   await page.clock.install();
   await page.goto('/index.html');
-  await startA(page);
+  await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await skipWarmup(page);
+  await page.getByRole('button', { name: /Start lifting/i }).click();
   await expect(page.getByText('Logs itself at 0:00')).toBeVisible();
   await page.getByRole('button', { name: /Finish session early/ }).click();
   await page.clock.fastForward(60000);
@@ -182,4 +193,19 @@ test('a backup file with no valid sessions is refused and history stays', async 
   await expect(page.getByText('That file has no sessions to restore.')).toBeVisible();
   var lg = await page.evaluate(function () { return JSON.parse(localStorage.getItem('wk-lg')); });
   expect(lg.length).toBe(2);
+});
+
+test('timed sets: with a warm-up chosen, set 1 waits for a tap, then sets time themselves', async function ({ page }) {
+  await page.addInitScript(function () { localStorage.setItem('wk-lm', JSON.stringify('timed')); localStorage.setItem('wk-ws', JSON.stringify(45)); });
+  await page.addInitScript(fakeAudio);
+  await page.clock.install();
+  await page.goto('/index.html');
+  await startA(page);
+  await page.clock.fastForward(120000);
+  await expect(page.getByText('0/9 sets', { exact: true })).toBeVisible();
+  await expect(page.getByText('Logs itself at 0:00')).toHaveCount(0);
+  await page.getByRole('button', { name: '8', exact: true }).first().click();
+  await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
+  await page.clock.fastForward(91000);
+  await expect(page.getByText('Logs itself at 0:00')).toBeVisible();
 });
