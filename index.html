@@ -46,6 +46,8 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 /* Row 109: no header bar; the top row's buttons float over the page as round glass buttons. */
 .fbtn{width:44px;height:44px;border-radius:50%;corner-shape:round;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:#E6E2DA;font-size:20px;line-height:1;flex-shrink:0}
 .fbtn,.fpill{pointer-events:auto;background:linear-gradient(180deg,rgba(52,59,66,.78),rgba(36,41,47,.72))}
+/* Row 116: quiet actions are small grey chips. */
+.chip{height:32px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border:none;background:rgba(118,118,128,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#A3ABB0;font-size:14px;font-weight:500;cursor:pointer;pointer-events:auto;flex-shrink:0}
 .fpill{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;color:#E6E2DA;font-size:16px;cursor:pointer}
 .padfoot{padding-bottom:calc(106px + env(safe-area-inset-bottom)) !important}
 .num{caret-color:transparent}
@@ -103,7 +105,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=108;
+var APP_VERSION=109;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -615,7 +617,7 @@ e("div",{role:"button","aria-expanded":!!isExpanded,onClick:onToggle,style:{disp
 e("div",{style:{flex:1,minWidth:0}},
 e("div",{style:{fontSize:22,fontWeight:700,color:T.hi,lineHeight:1.2}},displayName),
 e("div",{style:{fontSize:15,color:T.sec,marginTop:3}},nSets(exercise.sets)+" of "+sayReps(exercise.reps))),
-cues.length>0&&e("button",{onClick:function(ev){ev.stopPropagation();setShowCues(!showCues)},style:{background:"transparent",border:"1px solid "+(showCues?T.brdL:T.brd),borderRadius:18,padding:"6px 14px",fontSize:14,color:showCues?T.hi:T.sec,cursor:"pointer"}},"Form")),
+cues.length>0&&e("button",{onClick:function(ev){ev.stopPropagation();setShowCues(!showCues)},className:"chip",style:{color:showCues?T.hi:T.sec}},"Form")),
 carryAdvisory&&!allDone&&e("div",{style:{fontSize:14,color:T.warn,marginTop:8}},"Second session today: skip or go lighter if your grip is tired."),
 note&&e("div",{style:{fontSize:14,color:ready?T.ok:T.sec,marginTop:8}},note),
 showCues&&cues.length>0&&e("div",{className:"reveal",style:{marginTop:12}},cues.map(function(c,ci){return e("div",{key:ci,style:{fontSize:15,color:T.txt,lineHeight:1.45,padding:"2px 0 2px 12px",borderLeft:"2px solid "+T.brd,marginBottom:6}},c)}),e("a",{href:"https://www.youtube.com/results?search_query="+encodeURIComponent(displayName.replace(/ \/.*$/,"")+" form"),target:"_blank",rel:"noopener",style:{display:"inline-flex",alignItems:"center",gap:4,marginTop:4,padding:"8px 0",fontSize:15,color:T.sec,textDecoration:"none"}},"Watch a demo",e(Icon,{n:"ext",size:16}))),
@@ -946,7 +948,7 @@ return e("div",{style:STYLES.screen},
 e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 6px"})},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
 e("button",{"aria-label":"Back",className:"glass-btn fbtn",onClick:closeHist},e(Icon,{n:"back"})),
-!showAddLog&&e("button",{onClick:function(){setShowAddLog(true);setTimeout(function(){var f=document.getElementById("add-log");if(f&&f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"start"})},30)},className:"glass-btn fpill"},"Log past session"))),
+!showAddLog&&e("button",{onClick:function(){setShowAddLog(true);setTimeout(function(){var f=document.getElementById("add-log");if(f&&f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"start"})},30)},className:"chip"},"Log past session"))),
 e("div",{style:{flex:1,padding:"8px 16px",paddingBottom:"calc(30px + env(safe-area-inset-bottom,0px))"}},
 e("div",{style:{fontSize:32,fontWeight:700,color:T.hi,margin:"0 4px 12px"}},"History"),
 showAddLog&&e("div",{id:"add-log",className:"glass reveal",style:{borderRadius:24,padding:"18px 16px",marginBottom:16,scrollMarginTop:8}},
@@ -1066,7 +1068,7 @@ e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
 e("button",{"aria-label":"Leave session",className:"glass-btn fbtn",onClick:home},e(Icon,{n:"close"})),
 e("div",{className:"glass-btn fpill",style:{cursor:"default"}},e("span",{style:{fontSize:14,color:T.mut}},done+"/"+total+" sets"),e(ElapsedClock,{start:start,targetMin:getAvgTime(currentSession,logs)||parseInt(sess.time)||15,done:done,total:total})),
-e("div",{style:{display:"flex",alignItems:"center",gap:8}},warmupData&&e("button",{className:"glass-btn fpill",onClick:function(){setShowWarmupRef(!showWarmupRef)},style:{padding:"0 12px",color:showWarmupRef?T.hi:T.mut,fontSize:14}},"Warm-up"),e("button",{"aria-label":voice?"Mute voice cues":"Turn on voice cues",className:"glass-btn fbtn",onClick:toggleVoice,style:{color:voice?T.txt:T.mut}},e("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},e("path",{d:"M4 9h4l5-4v14l-5-4H4z"}),voice?e("path",{d:"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"}):e("path",{d:"M17 9l5 6M22 9l-5 6"}))))),
+e("div",{style:{display:"flex",alignItems:"center",gap:8}},warmupData&&e("button",{className:"chip",onClick:function(){setShowWarmupRef(!showWarmupRef)},style:{color:showWarmupRef?T.hi:T.mut}},"Warm-up"),e("button",{"aria-label":voice?"Mute voice cues":"Turn on voice cues",className:"glass-btn fbtn",onClick:toggleVoice,style:{color:voice?T.txt:T.mut}},e("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},e("path",{d:"M4 9h4l5-4v14l-5-4H4z"}),voice?e("path",{d:"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"}):e("path",{d:"M17 9l5 6M22 9l-5 6"}))))),
 ),
 e("div",{style:{padding:"2px 18px 10px",flexShrink:0}},e("div",{style:{fontSize:28,fontWeight:700,color:T.hi}},sess.label+(circuitMode?", circuit":"")),
 e("div",{style:{height:3,background:T.inp,borderRadius:2,marginTop:10,overflow:"hidden"}},e("div",{className:"bar",style:{transform:"scaleX("+(done/total)+")",background:sess.color,transition:"transform .3s var(--ease)"}}))),
