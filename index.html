@@ -43,6 +43,10 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 .foot>*{pointer-events:auto}
 /* Row 103: Apple-style continuous corners on cards, sheets and buttons where the browser supports it. */
 .glass,.glass-btn,.sheet-in{corner-shape:squircle}
+/* Row 109: no header bar; the top row's buttons float over the page as round glass buttons. */
+.fbtn{width:44px;height:44px;border-radius:50%;corner-shape:round;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:#E6E2DA;font-size:20px;line-height:1;flex-shrink:0}
+.fbtn,.fpill{pointer-events:auto;background:linear-gradient(180deg,rgba(52,59,66,.78),rgba(36,41,47,.72))}
+.fpill{height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;color:#E6E2DA;font-size:16px;cursor:pointer}
 .padfoot{padding-bottom:calc(106px + env(safe-area-inset-bottom)) !important}
 .num{caret-color:transparent}
 .num:focus{background:rgba(217,164,65,.10)!important;border-radius:10px}
@@ -99,7 +103,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=103;
+var APP_VERSION=104;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -129,7 +133,7 @@ var MONO="'Barlow Condensed',sans-serif";
 var STYLES={
 // Row 107: every top row sits 12px lower than before, clear of iOS's own blur under the status bar.
 screen:{minHeight:"100dvh",display:"flex",flexDirection:"column",position:"relative",background:"transparent"},
-headerPad:{padding:"calc(26px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0,position:"sticky",top:0,zIndex:30,background:"linear-gradient(to bottom,#14171A 78%,rgba(20,23,26,0))"},
+headerPad:{padding:"calc(26px + env(safe-area-inset-top,0px)) 16px 10px",flexShrink:0,position:"sticky",top:0,zIndex:30,background:"transparent",pointerEvents:"none"},
 backBtn:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer",marginBottom:10},
 backBtnFlat:{background:T.inp,border:"none",borderRadius:8,color:T.hi,padding:"8px 14px",fontSize:14,cursor:"pointer"},
 scrollBody:{flex:1,padding:"0 14px 14px"},
@@ -880,10 +884,10 @@ var RS=SESSIONS[rec];var letter=rec==="modC"?"C":rec==="TGU"?"T":rec;
 var exNames=RS.exercises.map(function(x){return x.name.replace(/-/g,"\u2011")}).join(", ");
 var dateLine=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});
 return e("div",{style:Object.assign({},STYLES.screen,{background:"radial-gradient(110% 50% at 18% -6%,"+RS.color+"2E,transparent 64%)"})},
-e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"space-between",alignItems:"center",paddingBottom:6,position:"relative",background:"transparent"})},
-e("div",{style:{fontSize:15,color:T.sec,fontWeight:500}},dateLine),
-e("button",{"aria-label":"Settings",onClick:function(){setShowSettings(true)},style:{background:"transparent",border:"none",padding:"8px 4px 8px 12px",cursor:"pointer",color:T.mut,fontSize:20,lineHeight:1}},"\u2699")),
+e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"flex-end",alignItems:"center",paddingBottom:6})},
+e("button",{"aria-label":"Settings",className:"glass-btn fbtn",onClick:function(){setShowSettings(true)}},"\u2699")),
 e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBodyPx,{padding:"0 20px"})},
+e("div",{style:{fontSize:15,color:T.sec,fontWeight:500,marginBottom:4}},dateLine),
 draftSession&&SESSIONS[draftSession.session]&&e("div",{style:{borderLeft:"3px solid "+T.acc,padding:"4px 0 4px 14px",margin:"8px 0 18px"}},
 e("div",{style:{fontSize:17,fontWeight:600,color:T.hi}},SESSIONS[draftSession.session].label+" is still open"),
 e("div",{style:{fontSize:14,color:T.sec,margin:"2px 0 12px"}},"Started "+new Date(draftSession.start).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})),
@@ -932,10 +936,10 @@ var numIn=function(w){return{background:"rgba(0,0,0,.28)",border:"1px solid rgba
 return e("div",{style:STYLES.screen},
 e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 6px"})},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
-e("button",{onClick:closeHist,style:{background:"transparent",border:"none",color:T.sec,fontSize:17,padding:"10px 0",cursor:"pointer"}},"\u2190 Back"),
-!showAddLog&&e("button",{className:"glass-btn",onClick:function(){setShowAddLog(true);setTimeout(function(){var f=document.getElementById("add-log");if(f&&f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"start"})},30)},style:{borderRadius:18,color:T.txt,padding:"8px 16px",fontSize:16,cursor:"pointer"}},"Log past session")),
-e("div",{style:{fontSize:32,fontWeight:700,color:T.hi,marginTop:4}},"History")),
+e("button",{"aria-label":"Back",className:"glass-btn fbtn",onClick:closeHist},"\u2190"),
+!showAddLog&&e("button",{onClick:function(){setShowAddLog(true);setTimeout(function(){var f=document.getElementById("add-log");if(f&&f.scrollIntoView)f.scrollIntoView({behavior:"smooth",block:"start"})},30)},className:"glass-btn fpill"},"Log past session"))),
 e("div",{style:{flex:1,padding:"8px 16px",paddingBottom:"calc(30px + env(safe-area-inset-bottom,0px))"}},
+e("div",{style:{fontSize:32,fontWeight:700,color:T.hi,margin:"0 4px 12px"}},"History"),
 showAddLog&&e("div",{id:"add-log",className:"glass reveal",style:{borderRadius:24,padding:"18px 16px",marginBottom:16,scrollMarginTop:8}},
 e("div",{style:{fontSize:20,fontWeight:700,color:T.hi,marginBottom:14}},"Log a past session"),
 e("div",{style:{fontSize:15,color:T.sec,marginBottom:6}},"Date"),
@@ -998,11 +1002,11 @@ var note=function(txt,clr){return e("div",{style:{borderLeft:"3px solid "+clr,pa
 var seg=function(opts,cur,on){return e("div",{className:"glass seg",style:{display:"flex",borderRadius:16,padding:4,gap:4}},opts.map(function(o){var sel=cur===o.k;return e("button",{key:o.l,onClick:function(){on(o)},style:{flex:1,minHeight:44,borderRadius:9,border:"none",cursor:"pointer",fontSize:16,fontWeight:sel?600:500,background:sel?"rgba(255,255,255,.11)":"transparent",color:sel?T.hi:T.mut,boxShadow:sel?"inset 0 1px 0 rgba(255,255,255,.12)":"none"}},o.l)}))};
 return e("div",{style:STYLES.screen},
 e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(22px + env(safe-area-inset-top,0px)) 20px 8px"})},
-e("button",{onClick:function(){clearDraft();home()},style:{background:"transparent",border:"none",color:T.sec,fontSize:16,padding:"8px 0",cursor:"pointer"}},"\u2190 Cancel"),
-e("div",{style:{display:"flex",alignItems:"baseline",gap:12,marginTop:6}},
-e("div",{style:{fontSize:30,fontWeight:700,color:T.hi}},sess.label),
-e("div",{style:{fontSize:15,color:T.mut}},sess.time))),
+e("button",{"aria-label":"Cancel",className:"glass-btn fbtn",onClick:function(){clearDraft();home()}},"\u2190")),
 e("div",{className:"padfoot",style:Object.assign({},STYLES.scrollBody,{padding:"8px 20px 20px"})},
+e("div",{style:{display:"flex",alignItems:"baseline",gap:12,marginBottom:16}},
+e("div",{style:{fontSize:30,fontWeight:700,color:T.hi}},sess.label),
+e("div",{style:{fontSize:15,color:T.mut}},sess.time)),
 ctx.fatigue&&note(ctx.fatigue.msg,T.warn),
 ctx.isDouble&&note("Second session today, so go lighter on carries.",T.warn),
 // The plan: what to pick up for each exercise. The weight is the thing to read.
@@ -1051,10 +1055,12 @@ var carryWarn=isDoubleSession&&hasCarries;
 return e("div",{style:STYLES.screen},
 e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 12px 10px"})},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
-e("button",{"aria-label":"Leave session",onClick:home,style:{width:44,height:44,background:"transparent",border:"none",color:T.sec,fontSize:20,cursor:"pointer"}},"\u2715"),
-e("div",{style:{textAlign:"center"}},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi}},sess.label+(circuitMode?", circuit":"")),e("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginTop:1}},e("span",{style:{fontSize:14,color:T.mut}},done+"/"+total+" sets"),e(ElapsedClock,{start:start,targetMin:getAvgTime(currentSession,logs)||parseInt(sess.time)||15,done:done,total:total}))),
-e("div",{style:{display:"flex",alignItems:"center"}},warmupData&&e("button",{onClick:function(){setShowWarmupRef(!showWarmupRef)},style:{height:44,background:"transparent",border:"none",color:showWarmupRef?T.hi:T.mut,padding:"0 8px",fontSize:14,cursor:"pointer"}},"Warm-up"),e("button",{"aria-label":voice?"Mute voice cues":"Turn on voice cues",onClick:toggleVoice,style:{width:44,height:44,background:"transparent",border:"none",color:voice?T.txt:T.mut,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}},e("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},e("path",{d:"M4 9h4l5-4v14l-5-4H4z"}),voice?e("path",{d:"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"}):e("path",{d:"M17 9l5 6M22 9l-5 6"}))))),
-e("div",{style:{height:3,background:T.inp,borderRadius:2,margin:"8px 6px 0",overflow:"hidden"}},e("div",{className:"bar",style:{transform:"scaleX("+(done/total)+")",background:sess.color,transition:"transform .3s var(--ease)"}}))),
+e("button",{"aria-label":"Leave session",className:"glass-btn fbtn",onClick:home},"\u2715"),
+e("div",{className:"glass-btn fpill",style:{cursor:"default"}},e("span",{style:{fontSize:14,color:T.mut}},done+"/"+total+" sets"),e(ElapsedClock,{start:start,targetMin:getAvgTime(currentSession,logs)||parseInt(sess.time)||15,done:done,total:total})),
+e("div",{style:{display:"flex",alignItems:"center",gap:8}},warmupData&&e("button",{className:"glass-btn fpill",onClick:function(){setShowWarmupRef(!showWarmupRef)},style:{padding:"0 12px",color:showWarmupRef?T.hi:T.mut,fontSize:14}},"Warm-up"),e("button",{"aria-label":voice?"Mute voice cues":"Turn on voice cues",className:"glass-btn fbtn",onClick:toggleVoice,style:{color:voice?T.txt:T.mut}},e("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round"},e("path",{d:"M4 9h4l5-4v14l-5-4H4z"}),voice?e("path",{d:"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"}):e("path",{d:"M17 9l5 6M22 9l-5 6"}))))),
+),
+e("div",{style:{padding:"2px 18px 10px",flexShrink:0}},e("div",{style:{fontSize:28,fontWeight:700,color:T.hi}},sess.label+(circuitMode?", circuit":"")),
+e("div",{style:{height:3,background:T.inp,borderRadius:2,marginTop:10,overflow:"hidden"}},e("div",{className:"bar",style:{transform:"scaleX("+(done/total)+")",background:sess.color,transition:"transform .3s var(--ease)"}}))),
 showWarmupRef&&warmupData&&e("div",{style:{padding:"8px 16px",background:"#1F2226",borderBottom:"1px solid #353C42",flexShrink:0}},e("div",{style:{fontSize:12,fontWeight:600,color:"#E8BE6A",marginBottom:6}},warmupData.label),warmupData.steps.map(function(s,i){return e("div",{key:i,style:{fontSize:12,color:"#CFC9BD",lineHeight:1.5,marginBottom:3}},s)})),
 e("div",{className:"padfoot",onPointerDown:function(){var ae=document.activeElement;kbOpen.current=!!(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))},onClick:function(ev){var t=ev.target;if(t&&t.closest&&t.closest("button,input,a,select,textarea,label,[role=button],[data-notap]"))return;var ae=document.activeElement;if(kbOpen.current||(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))){kbOpen.current=false;if(ae&&ae.blur)ae.blur();return}if(floatTimer&&!restZero)return;logCurrent()},style:{flex:1,padding:"12px 16px"}},
 floatTimer&&e(RestTimer,{key:timerKey,duration:floatTimer.duration||restDur,ends:floatTimer.ends,adaptiveLabel:adaptiveRestLabel,nextCue:floatTimer.nextCue,nextLabel:floatTimer.nextLabel,onZero:function(){advanceCircuit(floatTimer.exId);setRestZero(true);if(logMode==="timed"){setFloatTimer(null);setAdaptiveRestLabel(null);startWork(0)}},onDone:function(){setFloatTimer(null);setAdaptiveRestLabel(null);setRestZero(false);advanceCircuit(floatTimer.exId);startWork(0)}}),
@@ -1125,7 +1131,7 @@ debrief.push("Next: "+nextLabel+(balAdv?" \u2014 "+balAdv.msg:""));
 
 var nextLine=debrief.length?debrief[debrief.length-1]:null,advice=debrief.slice(0,-1);
 return e("div",{style:STYLES.screen},
-e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 0"})},e("button",{onClick:function(){setScreen("workout")},style:{background:"transparent",border:"none",color:T.sec,fontSize:16,padding:"8px 0",cursor:"pointer"}},"\u2190 Back to session")),
+e("div",{style:Object.assign({},STYLES.headerPad,{padding:"calc(18px + env(safe-area-inset-top,0px)) 20px 0"})},e("button",{"aria-label":"Back to session",className:"glass-btn fbtn",onClick:function(){setScreen("workout")}},"\u2190")),
 e("div",{className:"padfoot",style:{flex:1,padding:"0 20px 20px"}},
 e("div",{style:{padding:"18px 0 20px"}},
 e("div",{style:{fontSize:32,fontWeight:700,color:T.hi}},sess.label+" done"),
