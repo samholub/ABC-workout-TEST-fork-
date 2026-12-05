@@ -35,11 +35,10 @@ plots them in. Read its last element for the most recent session, not index 0.
 ## The deployed files
 
 - `index.html` — the entire application.
-- `sw.js` — the service worker: cache-first for assets, network-first for
-  navigations. A navigation goes to the network, stores the response in the
-  cache when it is `ok`, and reads the cache only if the fetch throws —
-  falling back to the cached page, or a 503 if there is none. A deploy is
-  therefore live on the next open rather than the one after it.
+- `sw.js` — the service worker: cache-first for assets, and for navigations
+  it opens the cached page at once while fetching the live one in the
+  background (row 93); if `APP_VERSION` changed, the page reloads itself on
+  Home with no workout open. A deploy is therefore live on the open after it.
 
 Besides those two, `audio/` ships: one mp3 per spoken-cue clip (rows 51, 55).
 `tools/phrases.js` lists every clip key and its words from the app's own data;
