@@ -68,3 +68,14 @@ test('the rest card pins below the top row, and Back to session keeps the place 
   await expect.poll(function () { return page.evaluate(function () { return window.scrollY; }); }).toBe(pos.y);
 });
 
+
+test('Settings opens and closes with the shared overlay motion (row 117)', async function ({ page }) {
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  var panel = page.locator('.sheet-in');
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate(function (el) { return getComputedStyle(el).animationName; })).toBe('panel-in');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.panel-out')).toHaveCount(1);
+  await expect(panel).toHaveCount(0);
+});

@@ -59,9 +59,10 @@ input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width
 @keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
-@keyframes sheet-in{from{transform:translateY(100%)}to{transform:none}}
-@keyframes pop-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.screen-in{animation:screen-in .2s var(--ease) backwards}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in{animation:sheet-in .28s var(--ease) both}.pop-in{animation:pop-in .2s var(--ease) both}
+@keyframes panel-in{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
+@keyframes panel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(32px)}}
+@keyframes fade-out{from{opacity:1}to{opacity:0}}
+.screen-in{animation:screen-in .2s var(--ease) backwards}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in,.pop-in{animation:panel-in .28s var(--ease) both}.panel-out{animation:panel-out .2s var(--ease) both}.fade-out{animation:fade-out .2s var(--ease) both}
 .seg>button{transition:background-color .12s ease,color .12s ease,transform .09s ease}
 .bar{width:100%;height:100%;transform-origin:left;transition:transform 1s linear}
 .row-solid{background:rgba(31,35,40,.92);border:1px solid rgba(255,255,255,.07);box-shadow:0 1px 0 rgba(255,255,255,.04) inset;content-visibility:auto;contain-intrinsic-size:auto 76px}
@@ -105,7 +106,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=109;
+var APP_VERSION=110;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -529,10 +530,12 @@ adaptiveLabel&&e("div",{style:{fontSize:13,color:T.mut,marginTop:6}},adaptiveLab
 }
 
 
+// Row 117: overlays share one close motion: play panel-out/fade-out, then close.
+function useClosing(fn){var _c=useState(false);return [_c[0],function(){if(_c[0])return;_c[1](true);setTimeout(fn,200)}]}
 // ── ProgressChart ──
 function ProgressChart(props){
-var data=props.data,exName=props.exName,onClose=props.onClose;
-if(!data||data.length<2)return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:20},onClick:onClose},e("div",{style:{position:"absolute",inset:0,background:"#000000dd"}}),e("div",{onClick:function(ev){ev.stopPropagation()},style:{position:"relative",background:"#1D2125",borderRadius:16,padding:"24px 20px",border:"1px solid #272C31",maxWidth:360}},e("div",{style:{fontSize:14,color:"#A3ABB0"}},"Need at least 2 sessions to chart."),e("button",{onClick:onClose,style:{marginTop:12,padding:"8px 16px",background:"#272C31",border:"1px solid #353C42",borderRadius:8,color:"#E6E2DA",fontSize:13,cursor:"pointer"}},"Close")));
+var data=props.data,exName=props.exName,_cl=useClosing(props.onClose),closing=_cl[0],onClose=_cl[1];
+if(!data||data.length<2)return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:20},onClick:onClose},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000dd"}}),e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",background:"#1D2125",borderRadius:16,padding:"24px 20px",border:"1px solid #272C31",maxWidth:360}},e("div",{style:{fontSize:14,color:"#A3ABB0"}},"Need at least 2 sessions to chart."),e("button",{onClick:onClose,style:{marginTop:12,padding:"8px 16px",background:"#272C31",border:"1px solid #353C42",borderRadius:8,color:"#E6E2DA",fontSize:13,cursor:"pointer"}},"Close")));
 var W=320,H=180,P=35;
 var weights=data.map(function(d){return d.weight});
 var maxW=Math.max.apply(null,weights),minW=Math.min.apply(null,weights);
@@ -541,8 +544,8 @@ var pts=data.map(function(d,i){return{x:P+(i/(data.length-1))*(W-2*P),y:H-P-((d.
 var line=pts.map(function(p){return p.x+","+p.y}).join(" ");
 var rpeClr=function(r){return r<=6?"#7FB38F":r<=7?"#E8BE6A":r<=8?"#D98B4B":"#D9735B"};
 return e("div",{style:{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:16},onClick:onClose},
-e("div",{style:{position:"absolute",inset:0,background:"#000000dd"}}),
-e("div",{onClick:function(ev){ev.stopPropagation()},style:{position:"relative",width:"100%",maxWidth:380,background:"#1D2125",borderRadius:16,padding:"20px 16px",border:"1px solid #272C31"}},
+e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000dd"}}),
+e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:{position:"relative",width:"100%",maxWidth:380,background:"#1D2125",borderRadius:16,padding:"20px 16px",border:"1px solid #272C31"}},
 e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}},
 e("div",{style:{fontSize:16,fontWeight:700,color:"#F0ECE4"}},exName),
 e("button",{onClick:onClose,style:{background:"#272C31",border:"none",borderRadius:8,color:"#A3ABB0",padding:"6px 10px",fontSize:12,cursor:"pointer"}},"Close")),
@@ -639,16 +642,16 @@ e("div",{style:{fontFamily:MONO,fontSize:22,fontWeight:500,color:T.mut}},(exerci
 }
 
 // ── ConfirmDialog ──
-function ConfirmDialog(props){return e("div",{style:STYLES.dialogOverlay,onClick:props.onCancel},e("div",{className:"fade-in",style:{position:"absolute",inset:0,background:"#000000cc"}}),e("div",{className:"pop-in",onClick:function(ev){ev.stopPropagation()},style:STYLES.dialogBox},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi,marginBottom:8}},props.title),e("div",{style:{fontSize:14,color:T.sec,lineHeight:1.5,marginBottom:20}},props.message),e("div",{style:STYLES.footerBtnRow},e("button",{onClick:props.onCancel,style:{flex:1,padding:"12px",background:T.inp,border:"1px solid "+T.brd,borderRadius:10,color:T.txt,fontSize:14,fontWeight:500,cursor:"pointer"}},"Cancel"),e("button",{onClick:props.onConfirm,style:{flex:1,padding:"12px",background:props.danger?T.errD:T.acc,border:"none",borderRadius:10,color:"#14171A",fontSize:14,fontWeight:600,cursor:"pointer"}},props.confirmLabel||"Confirm"))))}
+function ConfirmDialog(props){var _cl=useClosing(props.onCancel),closing=_cl[0],cancel=_cl[1];return e("div",{style:STYLES.dialogOverlay,onClick:cancel},e("div",{className:closing?"fade-out":"fade-in",style:{position:"absolute",inset:0,background:"#000000cc"}}),e("div",{className:closing?"panel-out":"pop-in",onClick:function(ev){ev.stopPropagation()},style:STYLES.dialogBox},e("div",{style:{fontSize:17,fontWeight:700,color:T.hi,marginBottom:8}},props.title),e("div",{style:{fontSize:14,color:T.sec,lineHeight:1.5,marginBottom:20}},props.message),e("div",{style:STYLES.footerBtnRow},e("button",{onClick:cancel,style:{flex:1,padding:"12px",background:T.inp,border:"1px solid "+T.brd,borderRadius:10,color:T.txt,fontSize:14,fontWeight:500,cursor:"pointer"}},"Cancel"),e("button",{onClick:props.onConfirm,style:{flex:1,padding:"12px",background:props.danger?T.errD:T.acc,border:"none",borderRadius:10,color:"#14171A",fontSize:14,fontWeight:600,cursor:"pointer"}},props.confirmLabel||"Confirm"))))}
 
 // ── SettingsSheet ──
-function SettingsSheet(props){var _cr=useState(false),confirmReset=_cr[0],setConfirmReset=_cr[1];var _sr=useState(false),showReset=_sr[0],setShowReset=_sr[1];var fileRef=useRef(null);
+function SettingsSheet(props){var _cl=useClosing(props.onClose),closing=_cl[0],close=_cl[1];var _cr=useState(false),confirmReset=_cr[0],setConfirmReset=_cr[1];var _sr=useState(false),showReset=_sr[0],setShowReset=_sr[1];var fileRef=useRef(null);
 var label=function(t){return e("div",{style:{fontSize:15,color:T.sec,margin:"0 0 8px 2px"}},t)};
 var segs=function(opts,cur,on){return e("div",{className:"glass seg",style:{display:"flex",borderRadius:16,padding:4,gap:4,marginBottom:20}},opts.map(function(o){var sel=cur===o.k;return e("button",{key:o.k,onClick:function(){on(o.k)},style:{flex:1,minHeight:44,borderRadius:12,border:"none",cursor:"pointer",fontSize:16,fontWeight:sel?600:500,background:sel?"rgba(255,255,255,.11)":"transparent",color:sel?T.hi:T.mut}},o.l)}))};
 var lb=props.lastBackup?new Date(props.lastBackup).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):null;
-return e("div",{style:STYLES.sheetOverlay,onClick:props.onClose},e("div",{className:"fade-in",style:STYLES.modalBackdrop}),e("div",{className:"sheet-in",onClick:function(ev){ev.stopPropagation()},style:Object.assign({},STYLES.sheetBody,{background:"rgba(29,33,37,.97)",borderRadius:"26px 26px 0 0",padding:"18px 18px calc(22px + env(safe-area-inset-bottom,0px))",border:"1px solid rgba(255,255,255,.07)",borderBottom:"none"})},
+return e("div",{style:STYLES.sheetOverlay,onClick:close},e("div",{className:closing?"fade-out":"fade-in",style:STYLES.modalBackdrop}),e("div",{className:closing?"sheet-in panel-out":"sheet-in",onClick:function(ev){ev.stopPropagation()},style:Object.assign({},STYLES.sheetBody,{background:"rgba(29,33,37,.97)",borderRadius:"26px 26px 0 0",padding:"18px 18px calc(22px + env(safe-area-inset-bottom,0px))",border:"1px solid rgba(255,255,255,.07)",borderBottom:"none"})},
 e("div",{style:{width:36,height:5,borderRadius:3,background:"rgba(255,255,255,.18)",margin:"0 auto 14px"}}),
-e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}},e("div",{style:{fontSize:24,fontWeight:700,color:T.hi}},"Settings"),e("button",{onClick:props.onClose,style:{minHeight:44,padding:"0 6px",background:"transparent",border:"none",color:T.acc,fontSize:17,fontWeight:600,cursor:"pointer"}},"Done")),
+e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}},e("div",{style:{fontSize:24,fontWeight:700,color:T.hi}},"Settings"),e("button",{onClick:close,style:{minHeight:44,padding:"0 6px",background:"transparent",border:"none",color:T.acc,fontSize:17,fontWeight:600,cursor:"pointer"}},"Done")),
 label("Rest between sets"),
 segs([60,75,90,120].map(function(s){return{k:s,l:s+"s"}}),props.restDur,props.setRestDur),
 label("Logging a set"),
