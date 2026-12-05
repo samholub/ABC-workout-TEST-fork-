@@ -1,23 +1,14 @@
 # BACKLOG
 
-One row per commit. The loop takes the top `OPEN` row, fixes exactly that,
-runs `npm run check`, and marks the row `DONE` with the commit hash. On a
-failing check the row is marked `BLOCKED` with the reason and the working
-tree is reverted.
+One row per commit. A batch (see "Batch rules" in `CLAUDE.md`) takes the top
+`OPEN` row, fixes exactly that, runs `npm run check`, and marks the row `DONE`
+with the commit hash. On a failing check the row is marked `BLOCKED` with the
+reason and the working tree is reverted.
 
 Status is one of `OPEN`, `DONE`, `BLOCKED`, `PROPOSED`. This list is defects
 first; feature rows only with Sam's explicit approval and a one-line why,
-placed after all OPEN defect rows.
-
-`PROPOSED` rows come from a product review (rows 21-33: review/product-1,
-2026-09-16) and are not approved. The loop only ever takes `OPEN` rows, so it
-skips them. Each ends with its size and `LOOP` or `SUPERVISED`. Sam approves a
-`LOOP` row by changing its status to `OPEN`. A `SUPERVISED` row removes a
-screen, changes a flow or restructures `index.html`: it stays `PROPOSED` until
-it is done by hand in a supervised session, so the loop never picks it up. A
-row that opens with **DECISION** needs Sam's answer written into it first.
-Rejecting a row is deleting it. They are sequenced: each leaves the app
-coherent on its own, and later rows assume the earlier ones landed.
+placed after all OPEN defect rows. A batch only takes `OPEN` rows, so it skips
+`PROPOSED` ones until Sam approves them. Rejecting a row is deleting it.
 
 Rows are worked in the order they appear, not by number: the top `OPEN` row
 is next. The `#` is a stable id used in commit subjects, so a row inserted
@@ -117,7 +108,12 @@ later keeps its own number rather than renumbering the rows below it.
 | 92 | DONE     | -       | Movement demos (Sam 2026-11-08 asked): one quiet "Watch a demo" link inside each exercise's Form tips, opening a YouTube search for the movement (never goes stale, no per-card clutter). |
 | 93 | DONE     | -       | Speed and feel (Sam 2026-11-08): opens instantly from the cached page; the live page is fetched in the background and the app switches to a new version on Home with nothing open (was: every open waited on the network, up to 3s). Fonts stylesheet cached. Screens remount with a short ease-in (fixes scroll position carrying between screens); expanders, sheets and dialogs ease in; next exercise scrolls into view; progress bars use transform; History rows opaque with content-visibility; rest and set timers keep their end time across Complete and back. CLAUDE.md "live on the next open" needs updating in a supervised session. |
 | 94 | DONE     | -       | Independent review fixes: clip download moved from activate to install (activate held page opens ~30s on slow signal; now ~170ms); tapping away to close the keyboard no longer logs a set; a timed set never logs after Finish early -> Back; a finished rest does not re-cue after a remount; an empty or invalid backup is refused, the replaced history is kept in wk-lg-prev, the confirm mentions an open workout; saveAndFinish sorts newest-first; inverted Range returns 416. |
-| 44 | PROPOSED |  | **DECIDED: Firestore, keyed by a passphrase Sam chooses.** Silent backup mirror: after each `saveAndFinish`, `applyImport` and `deleteLog`, write the log array to Firestore under a document path derived from the passphrase (hash it; never keep it in the page source); on boot, if local logs are empty and a passphrase is set, offer restore. Settings shows "last backed up" and a field to set the passphrase. Local storage stays the primary copy and the app works offline; a failed write retries on the next open and never blocks a save. Needs Sam to create the Firebase project, enable Firestore and paste the web config; the loop must not deploy rules. / Why: history lives only in this browser's storage, which iOS can clear, and an export is never going to be done by hand. Touches data-loss tokens `saveAndFinish`, `applyImport`, `validateLogs` and `S.set(KEYS.logs, ...)`. **Size: HOURS.** SUPERVISED. |
+| 95 | DONE     | ab41825 | DEFECT. If you open a game plan and leave without logging a set, Home says the session "is still open", and the next Start asks you to discard it. A draft with no logged set is not shown and is replaced silently (`draftSession` init, `home()`, `startSession` confirm). Touches `clearDraft`. Approved by Sam 2026-12-05. **Size: SMALL.** |
+| 96 | DONE     | a709597 | DEFECT. A session whose sets were all logged but never saved with Save & Done doesn't count: Next Up repeats it, and Start offers to discard it. On open, a draft from an earlier day with at least one logged set is saved the way Finish early saves it, dated from its start. Its duration ends at the draft's last save, not at the moment of opening. Touches `saveAndFinish`, `S.set(KEYS.logs)`, `clearDraft`. Approved by Sam 2026-12-05. **Size: HOURS.** |
+| 97 | DONE     | ef348ee | DEFECT. With Timed sets on and a warm-up chosen, set 1 logs itself about a minute after Start lifting, during the warm-up (`renderGamePlan`, `startWork(5)`). With a warm-up chosen, don't start the first countdown: set 1 is logged by a tap, and timed sets run from the first rest on. Approved by Sam 2026-12-05. **Size: SMALL.** |
+| 102 | DONE    | dbedcd4 | DEFECT. A set logged by tapping the screen or by a Timed set saves no effort rating (RPE), so "Ready for 32.5 lb if you want it" never appears and the fatigue check can't run (`getProgression` needs a rating from both of the last two sessions). In `logCurrent`, a set with no rating yet gets the exercise's target (`PROG[id].rpe`: 8 for most lifts, 7 for carries, 9 for pull-ups). An RPE chip tap still replaces it, and the check circle still logs with no rating. Side effect: pull-ups logged with a tap get the longer RPE 9 rest, just as tapping the 9 chip does now. Add a smoke step that tap-logs a set and checks its stored rating. Approved by Sam 2026-12-05. **Size: SMALL.** |
+| 98 | DONE     | 8112acc | FEATURE (approved by Sam 2026-12-05). Instead of the separate orange balance line on Home, when the balance advisory would fire, the Recommended card recommends that session itself with the reason underneath. Remove the separate line. / Why: Home gives one answer. **Size: SMALL.** |
+| 101 | OPEN    | -       | FEATURE (approved by Sam 2026-12-05). When the last set is logged, open the Complete screen after the "session done" cue instead of waiting for a tap. / Why: one less tap. **Size: SMALL.** |
 
 ## Harness work (not batch rows)
 

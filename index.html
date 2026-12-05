@@ -93,7 +93,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=87;
+var APP_VERSION=92;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -413,6 +413,10 @@ return{session:absent,msg:"No "+(absent==="C"?"C session":label)+" in your last 
 //    Audio feedback, exercise chart data
 // ========================================================================
 
+// Row 95: a draft only counts as an open session once a set is logged in it;
+// a game plan opened and left is neither shown nor asked about.
+function draftWithSets(d){return d&&d.exData&&Object.keys(d.exData).some(function(id){return(d.exData[id]||[]).some(function(st){return st&&st.completed})})?d:null}
+
 // Audio beep for rest timer. iOS keeps an AudioContext built outside a
 // user gesture suspended, so the context is created and resumed inside the
 // tap that starts a rest timer (the set check circle) and kept for the rest
@@ -706,7 +710,7 @@ useEffect(function(){if(!previewKey)return;var t=setTimeout(function(){var el=do
 useEffect(function(){if(screen!=="complete"||sessionRPE)return;var r=[];Object.keys(exData).forEach(function(id){(exData[id]||[]).forEach(function(s){if(s.completed&&s.rpe>0)r.push(Number(s.rpe))})});if(r.length)setSessionRPE(Math.round(r.reduce(function(a,v){return a+v},0)/r.length))},[screen]);
 var _ft=useState(null),floatTimer=_ft[0],setFloatTimer=_ft[1];
 var _arl=useState(null),adaptiveRestLabel=_arl[0],setAdaptiveRestLabel=_arl[1];
-var _df=useState(function(){return S.get(KEYS.draft)||null}),draftSession=_df[0],setDraftSession=_df[1];
+var _df=useState(function(){return draftWithSets(S.get(KEYS.draft))}),draftSession=_df[0],setDraftSession=_df[1];
 
 var setRestDur=function(v){setRestDurState(v);S.set(KEYS.rest,v)};
 var _vo=useState(function(){return voiceOn()}),voice=_vo[0],setVoice=_vo[1];
@@ -725,8 +729,9 @@ if(!pick)return null;var ps=u[pick.id]||[];var k=ps.findIndex(function(s){return
 var w=pick.hasWeight?ps[k].weight:0;return{cue:cueSet(exLabel(pick),k,ps.length,w,pick.reps),label:exLabel(pick)+"\n"+"Set "+(k+1)+" of "+ps.length+(w?", "+w+" lb":"")+", "+sayReps(pick.reps)}};
 
 // The set a tap or a timed set logs: the open set of the open exercise, else the first exercise with sets left.
+// Row 102: a set logged this way with no rating gets the exercise's target RPE.
 var currentTarget=function(){if(!currentSession||!SESSIONS[currentSession])return null;var order=SESSIONS[currentSession].exercises;var open=function(x){return(exData[x.id]||[]).some(function(st){return!st.completed})};var pick=null;if(activeEx){var a=order.find(function(x){return x.id===activeEx});if(a&&open(a))pick=a}if(!pick)pick=order.find(open);if(!pick)return null;var sets=exData[pick.id];return{ex:pick,idx:sets.findIndex(function(st){return!st.completed}),total:sets.length}};
-var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
+var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(!(ns[t.idx].rpe>0)&&PROG[t.ex.id])ns[t.idx].rpe=PROG[t.ex.id].rpe;if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
 logRef.current=logCurrent;
 var startWork=function(lead){if(logMode!=="timed")return;setWork({key:Date.now(),secs:workSecs+(lead||0),ends:Date.now()+(workSecs+(lead||0))*1000})};
 useEffect(function(){var checkRollover=function(){setTodayKey(getLocalDateKey())};checkRollover();var id=setInterval(checkRollover,60000);document.addEventListener("visibilitychange",checkRollover);return function(){clearInterval(id);document.removeEventListener("visibilitychange",checkRollover)}},[]);
@@ -796,7 +801,17 @@ setLastWeights(nw);setLogs(nl);clearDraft();home()
 };
 
 var changeCarry=function(t){setCarryType(t);S.set(KEYS.carry,t)};
-var home=function(){setScreen("home");setCurrent(null);setWarmup(null);setExData({});setShowHist(false);setShowAddLog(false);setShowSettings(false);setShowWarmupRef(false);setExpandedLog(null);setActiveEx(null);setWarmupOpen(false);setCircuitMode(false);setChartEx(null);setSessionRPE(0);setFloatTimer(null);setAdaptiveRestLabel(null);setEditingLogIdx(null);setWork(null);setRestZero(false);setDraftSession(S.get(KEYS.draft)||null)};
+// Row 96: on open, a draft from an earlier day with a logged set is saved the way
+// Finish early + Save & Done saves it (Session Difficulty as the Complete screen
+// preselects it), dated from its start, its duration ending at the draft's last save.
+useEffect(function(){var d=draftWithSets(S.get(KEYS.draft));if(!d||!SESSIONS[d.session]||!d.start||getLocalDateKey(new Date(d.start))===getLocalDateKey())return;
+var ex=d.exData;var sess=SESSIONS[d.session];var r=[];Object.keys(ex).forEach(function(id){(ex[id]||[]).forEach(function(st){if(st&&st.completed&&st.rpe>0)r.push(Number(st.rpe))})});
+var nw=Object.assign({},lastWeights);sess.exercises.forEach(function(x){var ww=getWorkingWeight((ex[x.id]||[]).filter(function(st){return st&&st.completed}));if(ww)nw[x.id]=ww});
+var log={date:new Date(d.start).toISOString(),session:d.session,warmup:d.warmup||null,duration:Math.max(0,Math.round(((d.ts||d.start)-d.start)/60000)),notes:(d.notes||{}).notes||"",readiness:d.readiness||undefined,sessionRPE:d.sessionRPE||(r.length?Math.round(r.reduce(function(a,v){return a+v},0)/r.length):0),exercises:Object.keys(ex).map(function(id){return{id:id,sets:(ex[id]||[]).filter(function(st){return st&&st.completed})}})};
+var nlFull=[log].concat(logs).sort(function(a,b){return new Date(b.date)-new Date(a.date)});var nl=nlFull.slice(0,1000);
+if(!(S.set(KEYS.logs,nl)&&S.set(KEYS.state,deriveCycleState(nl,getLocalDateKey()))&&S.set(KEYS.weights,nw)))return;if(nlFull.length>1000)alert("Oldest session removed to stay within storage limits.");
+var nc=sessionCount+1;S.set(KEYS.sessions,nc);setSessionCount(nc);setLastWeights(nw);setLogs(nl);clearDraft();setDraftSession(null)},[]);
+var home=function(){setScreen("home");setCurrent(null);setWarmup(null);setExData({});setShowHist(false);setShowAddLog(false);setShowSettings(false);setShowWarmupRef(false);setExpandedLog(null);setActiveEx(null);setWarmupOpen(false);setCircuitMode(false);setChartEx(null);setSessionRPE(0);setFloatTimer(null);setAdaptiveRestLabel(null);setEditingLogIdx(null);setWork(null);setRestZero(false);setDraftSession(draftWithSets(S.get(KEYS.draft)))};
 var deleteLog=function(idx){var nl=logs.filter(function(_,i){return i!==idx});if(!(S.set(KEYS.logs,nl)&&S.set(KEYS.state,deriveCycleState(nl,getLocalDateKey())))){alert("Couldn't delete the session. Your phone may be out of space.");return}setLogs(nl);setConfirmDel(null);setExpandedLog(null);setEditSnapshot(null);setEditingLogIdx(null)};
 var _eli=useState(null),editingLogIdx=_eli[0],setEditingLogIdx=_eli[1];
 var _esn=useState(null),editSnapshot=_esn[0],setEditSnapshot=_esn[1];
@@ -842,7 +857,9 @@ var daysSince=cycleState.lastDate?(function(){var ld=cycleState.lastDate;var las
 function renderHome(){
 var todayN=(cycleState.completedToday||[]).length;
 var weekLogs=logs.filter(function(l){return new Date(l.date)>=new Date(Date.now()-7*864e5)});
-var balanceAdv=getBalanceAdvisory(logs,rec);
+// Row 98: when the balance advisory fires, the Recommended card recommends that
+// session itself, with the advisory's reason under it, so Home gives one answer.
+var balanceAdv=getBalanceAdvisory(logs,getRec());var rec=balanceAdv?balanceAdv.session:getRec();var recReason=balanceAdv?balanceAdv.msg.split(". ")[0]:getRecReason();
 var lastLabel=cycleState.lastSession?(SESSIONS[cycleState.lastSession]?SESSIONS[cycleState.lastSession].label:cycleState.lastSession):null;
 var lastLine=lastLabel?lastLabel+(daysSince!==null?(daysSince===0?" today":daysSince===1?" yesterday":", "+daysSince+" days ago"):""):"No sessions yet";
 var weekLine=weekLogs.length+(weekLogs.length===1?" session":" sessions")+" this week";
@@ -873,7 +890,6 @@ e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between
 e("div",{style:{fontSize:14,color:T.sec}},recReason),
 e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
 e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
-balanceAdv&&e("div",{style:{fontSize:14,color:T.warn,lineHeight:1.5,padding:"10px 4px 0"}},balanceAdv.msg),
 // Every other session: tap to see what is in it, then start it from there.
 e("div",{style:{marginTop:24}},
 e("div",{style:{fontSize:14,color:T.mut,padding:"0 6px 8px"}},"Other sessions"),
@@ -1004,7 +1020,7 @@ wuId!=="skip"&&e("button",{onClick:function(){setWarmup("skip")},style:{minHeigh
 e("div",{style:{fontSize:15,color:T.sec,margin:"22px 0 8px 2px"}},circuitMode?"Circuit: one set of each exercise in turn":"Standard: all sets of one exercise, then the next"),
 seg([{k:false,l:"Standard"},{k:true,l:"Circuit"}],circuitMode,function(o){setCircuitMode(o.k)})),
 e("div",{className:"foot"},
-e("button",{onClick:function(){if(!warmup)setWarmup(wuId);primeAudio();primeVoice();var fx=sess.exercises[0];if(fx)speak(introCue(fx,exData,"First: "));setScreen("workout");startWork(5)},style:{width:"100%",padding:17,background:sess.color,border:"none",borderRadius:16,color:T.bg,fontSize:18,fontWeight:700,cursor:"pointer"}},"Start lifting")))
+e("button",{onClick:function(){if(!warmup)setWarmup(wuId);primeAudio();primeVoice();var fx=sess.exercises[0];if(fx)speak(introCue(fx,exData,"First: "));setScreen("workout");if(wuId==="skip")startWork(5)},style:{width:"100%",padding:17,background:sess.color,border:"none",borderRadius:16,color:T.bg,fontSize:18,fontWeight:700,cursor:"pointer"}},"Start lifting")))
 }
 
 // ── Screen: Active Workout ──
