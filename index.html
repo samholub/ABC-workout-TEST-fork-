@@ -97,7 +97,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=99;
+var APP_VERSION=100;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -899,7 +899,8 @@ e("div",{style:{fontSize:14,color:T.mut,marginTop:6}},RS.time))),
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,paddingTop:14,borderTop:"1px solid "+T.inp}},
 e("div",{style:{fontSize:14,color:T.sec}},recReason),
 e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
-e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
+// Row 108: after 4 or more days off, a plain welcome instead of counting the gap.
+e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},daysSince!==null&&daysSince>=4?"Welcome back.":weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
 // Every other session: tap to see what is in it, then start it from there.
 e("div",{style:{marginTop:24}},
 e("div",{style:{fontSize:14,color:T.mut,padding:"0 6px 8px"}},"Other sessions"),

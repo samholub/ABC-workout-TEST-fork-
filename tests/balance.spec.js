@@ -26,3 +26,14 @@ test('a neglected session becomes the recommendation, with the reason on the car
   var draft = await page.evaluate(function () { return JSON.parse(localStorage.getItem('wk-draft')).session; });
   expect(draft).toBe('C');
 });
+
+test('after 4 or more days off, Home says Welcome back instead of counting the gap (row 108)', async function ({ page }) {
+  await page.addInitScript(function () {
+    if (localStorage.getItem('wk-lg')) return;
+    var d = new Date(); d.setDate(d.getDate() - 5); d.setHours(18, 0, 0, 0);
+    localStorage.setItem('wk-lg', JSON.stringify([{ date: d.toISOString(), session: 'A', duration: 20, exercises: [] }]));
+  });
+  await page.goto('/index.html');
+  await expect(page.getByText('Welcome back.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/days ago/)).toHaveCount(0);
+});
