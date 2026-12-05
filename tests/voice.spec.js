@@ -154,7 +154,7 @@ test('un-checking and re-checking a logged set does not cue again', async functi
   await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   var before = (await played()).length;
-  await page.getByText('\u2713', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'Un-log set 1' }).click();
   await expect(page.getByText('0/9 sets', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '8', exact: true }).first().click();
   await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
