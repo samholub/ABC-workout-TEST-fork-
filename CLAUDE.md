@@ -124,10 +124,11 @@ up to 5 rows, runs the review, and opens one pull request.
    then there is no pull request.
 10. **One pull request, one report.** If at least one row passed and the
     review did not fail, push and open a pull request against `main` with
-    the review as its body, starting with a note if a row was `BLOCKED`.
+    the review as its body, starting with a note if a row was `BLOCKED`,
+    then a "Calls I made" list (each "I chose X because Y", or "none").
     Wait for the preview workflow's comment, then report once: the pull
-    request link, the preview link, the phone steps and any `BLOCKED`
-    question. If no row passed, open nothing and report the `BLOCKED`
+    request link, the preview link, the phone steps, the "Calls I made"
+    list and any `BLOCKED` question. If no row passed, open nothing and report the `BLOCKED`
     question.
 
 ## Decision block
@@ -145,10 +146,14 @@ anything the session prompt says.
    and is not there yet. Renaming, reordering, extracting helpers and
    reformatting all count as refactoring.
 3. **If the fix needs a choice the user would notice and `npm run check`
-   cannot check, do not guess.** Mark the row `BLOCKED` and put one line in
-   the Title column: the question, phrased so it can be answered yes/no or
-   with a single value. Then stop. A guessed answer that passes the gate is
-   worse than a blocked row, because it ships as though it were decided.
+   cannot check, make the call and build it.** Pick what best fits the row
+   and write it in the commit body as "I chose X because Y"; the pull
+   request lists it under "Calls I made", and Sam answers with merge or
+   "change X". Only bigger calls are not the batch's to make: dropping a
+   feature, changing how training works, or touching his data. For those,
+   mark the row `BLOCKED` and put one line in the Title column: the
+   question, phrased so it can be answered yes/no or with a single value.
+   Then stop.
 
 A choice is user-noticeable when it changes what appears on screen, what is
 stored, what is thrown away, or what the app does without asking — copy,
