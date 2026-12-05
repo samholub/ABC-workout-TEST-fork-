@@ -93,7 +93,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=90;
+var APP_VERSION=91;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -729,8 +729,9 @@ if(!pick)return null;var ps=u[pick.id]||[];var k=ps.findIndex(function(s){return
 var w=pick.hasWeight?ps[k].weight:0;return{cue:cueSet(exLabel(pick),k,ps.length,w,pick.reps),label:exLabel(pick)+"\n"+"Set "+(k+1)+" of "+ps.length+(w?", "+w+" lb":"")+", "+sayReps(pick.reps)}};
 
 // The set a tap or a timed set logs: the open set of the open exercise, else the first exercise with sets left.
+// Row 102: a set logged this way with no rating gets the exercise's target RPE.
 var currentTarget=function(){if(!currentSession||!SESSIONS[currentSession])return null;var order=SESSIONS[currentSession].exercises;var open=function(x){return(exData[x.id]||[]).some(function(st){return!st.completed})};var pick=null;if(activeEx){var a=order.find(function(x){return x.id===activeEx});if(a&&open(a))pick=a}if(!pick)pick=order.find(open);if(!pick)return null;var sets=exData[pick.id];return{ex:pick,idx:sets.findIndex(function(st){return!st.completed}),total:sets.length}};
-var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
+var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(!(ns[t.idx].rpe>0)&&PROG[t.ex.id])ns[t.idx].rpe=PROG[t.ex.id].rpe;if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
 logRef.current=logCurrent;
 var startWork=function(lead){if(logMode!=="timed")return;setWork({key:Date.now(),secs:workSecs+(lead||0),ends:Date.now()+(workSecs+(lead||0))*1000})};
 useEffect(function(){var checkRollover=function(){setTodayKey(getLocalDateKey())};checkRollover();var id=setInterval(checkRollover,60000);document.addEventListener("visibilitychange",checkRollover);return function(){clearInterval(id);document.removeEventListener("visibilitychange",checkRollover)}},[]);

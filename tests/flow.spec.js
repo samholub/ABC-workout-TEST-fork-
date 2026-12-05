@@ -32,6 +32,10 @@ test('a tap on empty space logs the open set; not while the rest is running', as
   // The open set's own label is plain text, not a control: tapping it logs.
   await page.getByText('Set 1 of 3', { exact: true }).click();
   await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
+  // Row 102: a tap-logged set stores the exercise's target RPE (8 for split squats).
+  await expect.poll(function () {
+    return page.evaluate(function () { var d = JSON.parse(localStorage.getItem('wk-draft')); return d.exData['bss-a'][0].rpe; });
+  }).toBe(8);
   // Rest running: a stray tap does nothing.
   await page.getByText('Set 2 of 3', { exact: true }).last().click();
   await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
