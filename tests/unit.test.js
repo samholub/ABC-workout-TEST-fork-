@@ -563,6 +563,12 @@ t('spine debrief: the balance advisory counts the session just finished', functi
   var d = debrief({ session: 'A', logs: logs, sets: { 'bss-a': x3(30, 10, 8), pushup: x3(0, 12, 7), 'carry-a': x3(35, 40, 7) } });
   A.strictEqual(d.debrief[d.debrief.length - 1], 'Next: Session B');
 });
+t('spine debrief: a neglected session is named as Next, as Home recommends it (row 115)', function () {
+  var logs = [sess(1, 'B', {}), sess(2, 'A', {}), sess(3, 'B', {}), sess(4, 'A', {}), sess(5, 'B', {}), sess(6, 'A', {})];
+  var d = debrief({ session: 'A', logs: logs, sets: { 'bss-a': x3(30, 10, 8), pushup: x3(0, 12, 7), 'carry-a': x3(35, 40, 7) } });
+  A.strictEqual(d.next, 'B');
+  A.strictEqual(d.debrief[d.debrief.length - 1], 'Next: Session C \u2014 No C session in your last 7 sessions');
+});
 t('spine debrief: the second cycle session of a day names Modified C next', function () {
   var d = debrief({
     session: 'B', state: { lastSession: 'A', lastDate: TODAY, completedToday: ['A'] },
