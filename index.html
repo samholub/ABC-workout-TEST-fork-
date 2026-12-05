@@ -19,6 +19,8 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* Row 106: the page itself scrolls, as in the ELIM app; iOS 26 draws a scrolling page to the bottom edge but cuts a pinned frame short. */
 html,body{min-height:100%}
+/* Row 106: scrollIntoView and sticky cards stop below the pinned top row (83px on the workout). */
+html{scroll-padding-top:calc(96px + env(safe-area-inset-top,0px))}
 body{font-family:'Barlow',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;color:#F0ECE4}
 #root{position:relative;min-height:100dvh;display:flex;flex-direction:column}
 input,select,textarea,button{font-family:inherit}
@@ -97,7 +99,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=100;
+var APP_VERSION=101;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -472,7 +474,7 @@ function WorkTimer(props){var secs=props.secs||60;var _r=useState(secs),rem=_r[0
 useEffect(function(){if(fired.current&&props.onHold)props.onHold()},[]);
 useEffect(function(){var tick=function(){var r=Math.max(0,Math.ceil((endRef.current-Date.now())/1000));setRem(r);if(r<=0&&!fired.current){fired.current=true;clearInterval(id);props.onZero()}};var id=setInterval(tick,500);document.addEventListener("visibilitychange",tick);tick();return function(){clearInterval(id);document.removeEventListener("visibilitychange",tick)}},[]);
 var m=Math.floor(rem/60),s=rem%60,lines=(props.label||"").split("\n");
-return e("div",{className:"glass reveal",style:{position:"sticky",top:0,zIndex:50,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px"}},
+return e("div",{className:"glass reveal",style:{position:"sticky",top:"calc(83px + env(safe-area-inset-top,0px))",zIndex:50,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px"}},
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}},
 e("div",{style:{fontFamily:MONO,fontSize:60,lineHeight:0.95,fontWeight:700,color:T.hi,fontVariantNumeric:"tabular-nums"}},m+":"+s.toString().padStart(2,"0")),
 e("div",{style:{display:"flex",gap:8}},e("button",{onClick:props.onHold,style:{minHeight:48,padding:"10px 16px",borderRadius:24,border:"1px solid "+T.brd,background:"transparent",color:T.sec,fontSize:16,cursor:"pointer"}},"Hold"),
@@ -504,7 +506,7 @@ var pct=((duration-rem)/duration)*100;var m=Math.floor(rem/60),s=rem%60;
 // Row 52: countdown big enough to read from the floor, the next set under it.
 // It is the one brass element on screen while resting; at zero it turns green.
 var z=rem===0,lines=(props.nextLabel||"").split("\n");
-return e("div",{className:"glass reveal",style:{position:"sticky",top:0,zIndex:50,background:z?"rgba(47,74,58,.78)":undefined,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px",animation:z?"flash 0.6s 2":"none"}},
+return e("div",{className:"glass reveal",style:{position:"sticky",top:"calc(83px + env(safe-area-inset-top,0px))",zIndex:50,background:z?"rgba(47,74,58,.78)":undefined,borderRadius:26,padding:"14px 18px 16px",margin:"0 0 12px",animation:z?"flash 0.6s 2":"none"}},
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}},
 e("div",{style:{fontFamily:MONO,fontSize:76,lineHeight:0.95,fontWeight:700,color:z?T.okL:T.accL,fontVariantNumeric:"tabular-nums"}},m+":"+s.toString().padStart(2,"0")),
 z?e("button",{onClick:onDone,style:{minHeight:48,padding:"10px 22px",borderRadius:24,border:"none",background:T.ok,color:T.bg,fontSize:17,fontWeight:700,cursor:"pointer"}},"Next")
@@ -742,8 +744,9 @@ var currentTarget=function(){if(!currentSession||!SESSIONS[currentSession])retur
 var logCurrent=function(){var t=currentTarget();if(!t)return;var h=setHandlers.current[t.ex.id];if(!h)return;primeAudio();primeVoice();var ns=exData[t.ex.id].slice();ns[t.idx]=Object.assign({},ns[t.idx],{completed:true,touched:true});if(!(ns[t.idx].rpe>0)&&PROG[t.ex.id])ns[t.idx].rpe=PROG[t.ex.id].rpe;if(t.ex.id!==activeEx)setActiveEx(t.ex.id);h(ns)};
 logRef.current=logCurrent;
 var startWork=function(lead){if(logMode!=="timed")return;setWork({key:Date.now(),secs:workSecs+(lead||0),ends:Date.now()+(workSecs+(lead||0))*1000})};
-// Row 106: the page scrolls as a whole, so each screen opens at its top.
-useEffect(function(){try{window.scrollTo(0,0)}catch(e){}},[screen]);
+// Row 106: the page scrolls as a whole, so each screen opens at its top, except
+// Back to session from Complete, which returns to where the workout was.
+var prevScreen=useRef(screen),workoutY=useRef(0);useEffect(function(){var from=prevScreen.current;prevScreen.current=screen;try{window.scrollTo(0,from==="complete"&&screen==="workout"?workoutY.current:0)}catch(e){}},[screen]);useEffect(function(){if(screen!=="workout")return;var keep=function(){workoutY.current=window.scrollY};window.addEventListener("scroll",keep,{passive:true});return function(){window.removeEventListener("scroll",keep)}},[screen]);
 useEffect(function(){var checkRollover=function(){setTodayKey(getLocalDateKey())};checkRollover();var id=setInterval(checkRollover,60000);document.addEventListener("visibilitychange",checkRollover);return function(){clearInterval(id);document.removeEventListener("visibilitychange",checkRollover)}},[]);
 
 // Keep the screen awake while lifting (row 45): held on the workout and complete

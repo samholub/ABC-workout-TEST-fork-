@@ -46,3 +46,25 @@ test('the page scrolls as a whole, with the top row and bottom bar staying put (
   await page.getByRole('button', { name: /Finish session early/ }).click();
   await expect.poll(function () { return page.evaluate(function () { return window.scrollY; }); }).toBe(0);
 });
+
+test('the rest card pins below the top row, and Back to session keeps the place (row 106)', async function ({ page }) {
+  await page.setViewportSize({ width: 402, height: 750 });
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await page.getByRole('button', { name: /Start lifting/i }).click();
+  await page.getByRole('button', { name: '8', exact: true }).first().click();
+  await expect(page.getByText('1/9 sets', { exact: true })).toBeVisible();
+  await page.evaluate(function () { window.scrollTo(0, 300); });
+  await page.waitForTimeout(300);
+  var pos = await page.evaluate(function () {
+    var head = document.querySelector('[aria-label="Leave session"]');
+    while (head && getComputedStyle(head).position !== 'sticky') head = head.parentElement;
+    var card = Array.prototype.filter.call(document.querySelectorAll('*'), function (el) { var cs = getComputedStyle(el); return cs.position === 'sticky' && cs.zIndex === '50'; })[0];
+    return { headBottom: head.getBoundingClientRect().bottom, cardTop: card.getBoundingClientRect().top, y: window.scrollY };
+  });
+  expect(pos.cardTop).toBeGreaterThanOrEqual(pos.headBottom - 1);
+  await page.getByRole('button', { name: /Finish session early/ }).click();
+  await page.getByRole('button', { name: /Back to session/ }).click();
+  await expect.poll(function () { return page.evaluate(function () { return window.scrollY; }); }).toBe(pos.y);
+});
+
