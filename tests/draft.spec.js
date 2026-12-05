@@ -48,6 +48,9 @@ test('a session left unsaved yesterday is saved on the next open', async functio
   await expect(page.getByText('Recommended')).toBeVisible();
   await expect(page.getByText(/ is still open$/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Recommended/ })).toContainText('Session B');
+  // Row 113: that open says so once, naming the session and its day.
+  var day = await page.evaluate(function (t) { return new Date(t).toLocaleDateString([], { weekday: 'short' }); }, startTs);
+  await expect(page.getByText('Saved your unfinished Session A from ' + day + '.')).toBeVisible();
 
   var stored = await page.evaluate(function () {
     return { logs: JSON.parse(localStorage.getItem('wk-lg')), draft: localStorage.getItem('wk-draft') };
@@ -60,6 +63,10 @@ test('a session left unsaved yesterday is saved on the next open', async functio
   expect(log.duration).toBe(40);
   expect(log.sessionRPE).toBe(9);
   expect(log.exercises[0].sets.length).toBe(2);
+
+  await page.reload();
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await expect(page.getByText(/^Saved your unfinished/)).toHaveCount(0);
 });
 
 test('a session left open today is still offered to resume', async function ({ page }) {
