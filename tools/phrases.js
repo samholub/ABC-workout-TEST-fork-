@@ -14,7 +14,7 @@ var SPOKEN = { 'Pull-Ups / Chin-Ups': 'Pull-ups or chin-ups', 'SA Overhead Press
 function say(lb) { return SPOKEN[lb] || lb; }
 var out = {};
 out['ten-seconds'] = 'Ten seconds.';
-out['session-done'] = 'Session done. Tap Complete Session.';
+out['session-done'] = 'Session done.';
 out['voice-on'] = 'Voice on.';
 for (var r = 30; r <= 180; r += 15) out['rest-' + r] = 'Rest ' + (r % 60 === 0 ? (r / 60) + (r === 60 ? ' minute.' : ' minutes.') : r + ' seconds.');
 for (var w = 2.5; w <= 300; w += 2.5) out['lb-' + String(w).replace('.', '-')] = w + ' pounds.';
