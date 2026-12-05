@@ -93,7 +93,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=91;
+var APP_VERSION=92;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -857,7 +857,9 @@ var daysSince=cycleState.lastDate?(function(){var ld=cycleState.lastDate;var las
 function renderHome(){
 var todayN=(cycleState.completedToday||[]).length;
 var weekLogs=logs.filter(function(l){return new Date(l.date)>=new Date(Date.now()-7*864e5)});
-var balanceAdv=getBalanceAdvisory(logs,rec);
+// Row 98: when the balance advisory fires, the Recommended card recommends that
+// session itself, with the advisory's reason under it, so Home gives one answer.
+var balanceAdv=getBalanceAdvisory(logs,getRec());var rec=balanceAdv?balanceAdv.session:getRec();var recReason=balanceAdv?balanceAdv.msg.split(". ")[0]:getRecReason();
 var lastLabel=cycleState.lastSession?(SESSIONS[cycleState.lastSession]?SESSIONS[cycleState.lastSession].label:cycleState.lastSession):null;
 var lastLine=lastLabel?lastLabel+(daysSince!==null?(daysSince===0?" today":daysSince===1?" yesterday":", "+daysSince+" days ago"):""):"No sessions yet";
 var weekLine=weekLogs.length+(weekLogs.length===1?" session":" sessions")+" this week";
@@ -888,7 +890,6 @@ e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between
 e("div",{style:{fontSize:14,color:T.sec}},recReason),
 e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
 e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
-balanceAdv&&e("div",{style:{fontSize:14,color:T.warn,lineHeight:1.5,padding:"10px 4px 0"}},balanceAdv.msg),
 // Every other session: tap to see what is in it, then start it from there.
 e("div",{style:{marginTop:24}},
 e("div",{style:{fontSize:14,color:T.mut,padding:"0 6px 8px"}},"Other sessions"),
