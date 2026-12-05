@@ -113,7 +113,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=113;
+var APP_VERSION=114;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -577,7 +577,7 @@ e("div",{style:{display:"flex",justifyContent:"center",gap:12,marginTop:10}},
 function ElapsedClock(props){var _t=useState(0),el=_t[0],setEl=_t[1];useEffect(function(){var iv=setInterval(function(){setEl(Math.floor((Date.now()-props.start)/1000))},1000);return function(){clearInterval(iv)}},[props.start]);var m=Math.floor(el/60),s=el%60;
 var paceClr="#737C83";
 if(props.targetMin&&props.total&&props.done){var pct=props.done/props.total;var expectedElapsed=props.targetMin*60*pct;var ratio=pct>0?el/expectedElapsed:0;paceClr=ratio<=1?"#7FB38F":ratio<=1.25?"#E8BE6A":"#D9735B"}
-return e("span",{style:{fontFamily:MONO,fontSize:12,color:paceClr}},m+":"+s.toString().padStart(2,"0"))}
+return e("span",{style:{fontFamily:MONO,fontSize:17,fontWeight:700,color:paceClr}},m+":"+s.toString().padStart(2,"0"))}
 
 // ── ExerciseCard ──
 function ExerciseCard(props){
