@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ABC Cycle Tracker</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ABC Workout">
 <meta name="theme-color" content="#14171A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -29,8 +29,7 @@ input[type="number"]{-moz-appearance:textfield}
 input[type="range"]{width:100%;accent-color:#D9A441}
 /* Glass: translucent panels over a softly lit background, in the spirit of iOS. */
 html,body{background:#14171A}
-/* Row 111: the top fade eases the gold glow in below the status bar instead of starting at full strength */
-body{background:linear-gradient(to bottom,#14171A,rgba(20,23,26,.55) 36px,rgba(20,23,26,0) 110px),radial-gradient(120% 60% at 10% 4%,rgba(217,164,65,.13),transparent 62%),radial-gradient(90% 45% at 105% 108%,rgba(110,155,209,.10),transparent 60%),#14171A;background-attachment:fixed}
+body{background:radial-gradient(120% 55% at 10% -8%,rgba(217,164,65,.13),transparent 62%),radial-gradient(90% 45% at 105% 108%,rgba(110,155,209,.10),transparent 60%),#14171A;background-attachment:fixed}
 /* Fine grain on the background only; glass panels blur it, so they read smooth over a textured surface. */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.2 0 0 0 -1.05'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");background-size:220px 220px}
 .glass{background:linear-gradient(180deg,rgba(46,53,60,.58),rgba(34,39,45,.50));-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);border:1px solid rgba(255,255,255,.06);border-top-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.25),0 14px 34px rgba(0,0,0,.30)}
@@ -100,7 +99,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=102;
+var APP_VERSION=103;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -880,7 +879,7 @@ var weekLine=weekLogs.length+(weekLogs.length===1?" session":" sessions")+" this
 var RS=SESSIONS[rec];var letter=rec==="modC"?"C":rec==="TGU"?"T":rec;
 var exNames=RS.exercises.map(function(x){return x.name.replace(/-/g,"\u2011")}).join(", ");
 var dateLine=new Date().toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});
-return e("div",{style:Object.assign({},STYLES.screen,{background:"linear-gradient(to bottom,#14171A,rgba(20,23,26,.55) 36px,rgba(20,23,26,0) 110px),radial-gradient(110% 55% at 18% 6%,"+RS.color+"2E,transparent 64%)"})},
+return e("div",{style:Object.assign({},STYLES.screen,{background:"radial-gradient(110% 50% at 18% -6%,"+RS.color+"2E,transparent 64%)"})},
 e("div",{style:Object.assign({},STYLES.headerPad,{display:"flex",justifyContent:"space-between",alignItems:"center",paddingBottom:6,position:"relative",background:"transparent"})},
 e("div",{style:{fontSize:15,color:T.sec,fontWeight:500}},dateLine),
 e("button",{"aria-label":"Settings",onClick:function(){setShowSettings(true)},style:{background:"transparent",border:"none",padding:"8px 4px 8px 12px",cursor:"pointer",color:T.mut,fontSize:20,lineHeight:1}},"\u2699")),
