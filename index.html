@@ -93,7 +93,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=87;
+var APP_VERSION=88;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -413,6 +413,10 @@ return{session:absent,msg:"No "+(absent==="C"?"C session":label)+" in your last 
 //    Audio feedback, exercise chart data
 // ========================================================================
 
+// Row 95: a draft only counts as an open session once a set is logged in it;
+// a game plan opened and left is neither shown nor asked about.
+function draftWithSets(d){return d&&d.exData&&Object.keys(d.exData).some(function(id){return(d.exData[id]||[]).some(function(st){return st&&st.completed})})?d:null}
+
 // Audio beep for rest timer. iOS keeps an AudioContext built outside a
 // user gesture suspended, so the context is created and resumed inside the
 // tap that starts a rest timer (the set check circle) and kept for the rest
@@ -706,7 +710,7 @@ useEffect(function(){if(!previewKey)return;var t=setTimeout(function(){var el=do
 useEffect(function(){if(screen!=="complete"||sessionRPE)return;var r=[];Object.keys(exData).forEach(function(id){(exData[id]||[]).forEach(function(s){if(s.completed&&s.rpe>0)r.push(Number(s.rpe))})});if(r.length)setSessionRPE(Math.round(r.reduce(function(a,v){return a+v},0)/r.length))},[screen]);
 var _ft=useState(null),floatTimer=_ft[0],setFloatTimer=_ft[1];
 var _arl=useState(null),adaptiveRestLabel=_arl[0],setAdaptiveRestLabel=_arl[1];
-var _df=useState(function(){return S.get(KEYS.draft)||null}),draftSession=_df[0],setDraftSession=_df[1];
+var _df=useState(function(){return draftWithSets(S.get(KEYS.draft))}),draftSession=_df[0],setDraftSession=_df[1];
 
 var setRestDur=function(v){setRestDurState(v);S.set(KEYS.rest,v)};
 var _vo=useState(function(){return voiceOn()}),voice=_vo[0],setVoice=_vo[1];
@@ -796,7 +800,7 @@ setLastWeights(nw);setLogs(nl);clearDraft();home()
 };
 
 var changeCarry=function(t){setCarryType(t);S.set(KEYS.carry,t)};
-var home=function(){setScreen("home");setCurrent(null);setWarmup(null);setExData({});setShowHist(false);setShowAddLog(false);setShowSettings(false);setShowWarmupRef(false);setExpandedLog(null);setActiveEx(null);setWarmupOpen(false);setCircuitMode(false);setChartEx(null);setSessionRPE(0);setFloatTimer(null);setAdaptiveRestLabel(null);setEditingLogIdx(null);setWork(null);setRestZero(false);setDraftSession(S.get(KEYS.draft)||null)};
+var home=function(){setScreen("home");setCurrent(null);setWarmup(null);setExData({});setShowHist(false);setShowAddLog(false);setShowSettings(false);setShowWarmupRef(false);setExpandedLog(null);setActiveEx(null);setWarmupOpen(false);setCircuitMode(false);setChartEx(null);setSessionRPE(0);setFloatTimer(null);setAdaptiveRestLabel(null);setEditingLogIdx(null);setWork(null);setRestZero(false);setDraftSession(draftWithSets(S.get(KEYS.draft)))};
 var deleteLog=function(idx){var nl=logs.filter(function(_,i){return i!==idx});if(!(S.set(KEYS.logs,nl)&&S.set(KEYS.state,deriveCycleState(nl,getLocalDateKey())))){alert("Couldn't delete the session. Your phone may be out of space.");return}setLogs(nl);setConfirmDel(null);setExpandedLog(null);setEditSnapshot(null);setEditingLogIdx(null)};
 var _eli=useState(null),editingLogIdx=_eli[0],setEditingLogIdx=_eli[1];
 var _esn=useState(null),editSnapshot=_esn[0],setEditSnapshot=_esn[1];
