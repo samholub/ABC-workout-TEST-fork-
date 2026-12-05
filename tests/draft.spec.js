@@ -84,3 +84,30 @@ test('a session left open today is still offered to resume', async function ({ p
   await expect(page.getByText(/ is still open$/)).toBeVisible();
   expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(0);
 });
+
+test('a session run past midnight stays open until 3 hours after its last save', async function ({ page }) {
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+  // Row 114: started yesterday, last saved 20 minutes ago.
+  var put = function (agoMin) {
+    return page.evaluate(function (ago) {
+      var y = new Date(); y.setDate(y.getDate() - 1); y.setHours(12, 0, 0, 0);
+      localStorage.setItem('wk-draft', JSON.stringify({
+        session: 'A', start: y.getTime(), ts: Date.now() - ago * 60000, readiness: null, warmup: null,
+        notes: { notes: '' }, sessionRPE: 0, activeEx: 'bss-a', circuitMode: false,
+        exData: { 'bss-a': [{ weight: 30, reps: 10, rpe: 8, completed: true, touched: true }] }
+      }));
+    }, agoMin);
+  };
+  await put(20);
+  await page.reload();
+  await expect(page.getByText(/ is still open$/)).toBeVisible();
+  expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(0);
+
+  // Three hours after the last save it is saved on the next open.
+  await put(181);
+  await page.reload();
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await expect(page.getByText(/ is still open$/)).toHaveCount(0);
+  expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(1);
+});
