@@ -48,6 +48,9 @@ test('a session left unsaved yesterday is saved on the next open', async functio
   await expect(page.getByText('Recommended')).toBeVisible();
   await expect(page.getByText(/ is still open$/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Recommended/ })).toContainText('Session B');
+  // Row 113: that open says so once, naming the session and its day.
+  var day = await page.evaluate(function (t) { return new Date(t).toLocaleDateString([], { weekday: 'short' }); }, startTs);
+  await expect(page.getByText('Saved your unfinished Session A from ' + day + '.')).toBeVisible();
 
   var stored = await page.evaluate(function () {
     return { logs: JSON.parse(localStorage.getItem('wk-lg')), draft: localStorage.getItem('wk-draft') };
@@ -60,6 +63,10 @@ test('a session left unsaved yesterday is saved on the next open', async functio
   expect(log.duration).toBe(40);
   expect(log.sessionRPE).toBe(9);
   expect(log.exercises[0].sets.length).toBe(2);
+
+  await page.reload();
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await expect(page.getByText(/^Saved your unfinished/)).toHaveCount(0);
 });
 
 test('a session left open today is still offered to resume', async function ({ page }) {
@@ -76,4 +83,31 @@ test('a session left open today is still offered to resume', async function ({ p
   await page.reload();
   await expect(page.getByText(/ is still open$/)).toBeVisible();
   expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(0);
+});
+
+test('a session run past midnight stays open until 3 hours after its last save', async function ({ page }) {
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+  // Row 114: started yesterday, last saved 20 minutes ago.
+  var put = function (agoMin) {
+    return page.evaluate(function (ago) {
+      var y = new Date(); y.setDate(y.getDate() - 1); y.setHours(12, 0, 0, 0);
+      localStorage.setItem('wk-draft', JSON.stringify({
+        session: 'A', start: y.getTime(), ts: Date.now() - ago * 60000, readiness: null, warmup: null,
+        notes: { notes: '' }, sessionRPE: 0, activeEx: 'bss-a', circuitMode: false,
+        exData: { 'bss-a': [{ weight: 30, reps: 10, rpe: 8, completed: true, touched: true }] }
+      }));
+    }, agoMin);
+  };
+  await put(20);
+  await page.reload();
+  await expect(page.getByText(/ is still open$/)).toBeVisible();
+  expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(0);
+
+  // Three hours after the last save it is saved on the next open.
+  await put(181);
+  await page.reload();
+  await expect(page.getByText('Recommended')).toBeVisible();
+  await expect(page.getByText(/ is still open$/)).toHaveCount(0);
+  expect(await page.evaluate(function () { return (JSON.parse(localStorage.getItem('wk-lg')) || []).length; })).toBe(1);
 });

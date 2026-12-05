@@ -103,7 +103,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=105;
+var APP_VERSION=108;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -825,13 +825,17 @@ var changeCarry=function(t){setCarryType(t);S.set(KEYS.carry,t)};
 // Row 96: on open, a draft from an earlier day with a logged set is saved the way
 // Finish early + Save & Done saves it (Session Difficulty as the Complete screen
 // preselects it), dated from its start, its duration ending at the draft's last save.
+// Row 113: the open that saves it says so once, under the Recommended card.
+var _as=useState(null),autoSaved=_as[0],setAutoSaved=_as[1];
 useEffect(function(){var d=draftWithSets(S.get(KEYS.draft));if(!d||!SESSIONS[d.session]||!d.start||getLocalDateKey(new Date(d.start))===getLocalDateKey())return;
+// Row 114: one saved under 3 hours ago (a session run past midnight) stays open to resume.
+if(Date.now()-(d.ts||d.start)<3*3600000)return;
 var ex=d.exData;var sess=SESSIONS[d.session];var r=[];Object.keys(ex).forEach(function(id){(ex[id]||[]).forEach(function(st){if(st&&st.completed&&st.rpe>0)r.push(Number(st.rpe))})});
 var nw=Object.assign({},lastWeights);sess.exercises.forEach(function(x){var ww=getWorkingWeight((ex[x.id]||[]).filter(function(st){return st&&st.completed}));if(ww)nw[x.id]=ww});
 var log={date:new Date(d.start).toISOString(),session:d.session,warmup:d.warmup||null,duration:Math.max(0,Math.round(((d.ts||d.start)-d.start)/60000)),notes:(d.notes||{}).notes||"",readiness:d.readiness||undefined,sessionRPE:d.sessionRPE||(r.length?Math.round(r.reduce(function(a,v){return a+v},0)/r.length):0),exercises:Object.keys(ex).map(function(id){return{id:id,sets:(ex[id]||[]).filter(function(st){return st&&st.completed})}})};
 var nlFull=[log].concat(logs).sort(function(a,b){return new Date(b.date)-new Date(a.date)});var nl=nlFull.slice(0,1000);
 if(!(S.set(KEYS.logs,nl)&&S.set(KEYS.state,deriveCycleState(nl,getLocalDateKey()))&&S.set(KEYS.weights,nw)))return;if(nlFull.length>1000)alert("Oldest session removed to stay within storage limits.");
-var nc=sessionCount+1;S.set(KEYS.sessions,nc);setSessionCount(nc);setLastWeights(nw);setLogs(nl);clearDraft();setDraftSession(null)},[]);
+var nc=sessionCount+1;S.set(KEYS.sessions,nc);setSessionCount(nc);setLastWeights(nw);setLogs(nl);clearDraft();setDraftSession(null);setAutoSaved("Saved your unfinished "+sess.label+" from "+new Date(d.start).toLocaleDateString([],{weekday:"short"})+".")},[]);
 var home=function(){setScreen("home");setCurrent(null);setWarmup(null);setExData({});setShowHist(false);setShowAddLog(false);setShowSettings(false);setShowWarmupRef(false);setExpandedLog(null);setActiveEx(null);setWarmupOpen(false);setCircuitMode(false);setChartEx(null);setSessionRPE(0);setFloatTimer(null);setAdaptiveRestLabel(null);setEditingLogIdx(null);setWork(null);setRestZero(false);setDraftSession(draftWithSets(S.get(KEYS.draft)))};
 var deleteLog=function(idx){var nl=logs.filter(function(_,i){return i!==idx});if(!(S.set(KEYS.logs,nl)&&S.set(KEYS.state,deriveCycleState(nl,getLocalDateKey())))){alert("Couldn't delete the session. Your phone may be out of space.");return}setLogs(nl);setConfirmDel(null);setExpandedLog(null);setEditSnapshot(null);setEditingLogIdx(null)};
 var _eli=useState(null),editingLogIdx=_eli[0],setEditingLogIdx=_eli[1];
@@ -910,6 +914,7 @@ e("div",{style:{fontSize:14,color:T.mut,marginTop:6}},RS.time))),
 e("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:18,paddingTop:14,borderTop:"1px solid "+T.inp}},
 e("div",{style:{fontSize:14,color:T.sec}},recReason),
 e("div",{style:{background:RS.color,color:T.bg,fontWeight:700,fontSize:16,borderRadius:22,padding:"10px 22px"}},"Start"))),
+autoSaved&&e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px",marginBottom:4}},autoSaved),
 // Row 108: after 4 or more days off, a plain welcome instead of counting the gap.
 e("div",{style:{fontSize:15,color:T.sec,lineHeight:1.6,padding:"0 4px"}},daysSince!==null&&daysSince>=4?"Welcome back.":weekLine+(todayN>0?", "+todayN+" today":"")+(lastLabel&&daysSince!==null&&daysSince>0?". Last one "+(daysSince===1?"yesterday":daysSince+" days ago")+".":".")),
 // Every other session: tap to see what is in it, then start it from there.
@@ -1129,8 +1134,9 @@ else if(maxW>0)debrief.push(ex.name+": hold at "+maxW);
 else if(!cfg||cfg.inc===0)debrief.push(ex.name+": "+sets.length+(sets.length===1?" set":" sets")+" done");
 });
 var balAdv=getBalanceAdvisory(logsWithToday,next);
-var nextLabel=SESSIONS[next]?SESSIONS[next].label:next;
-debrief.push("Next: "+nextLabel+(balAdv?" \u2014 "+balAdv.msg:""));
+// Row 115: like Home's Recommended card (row 98), a neglected session is named as Next itself.
+var nextKey=balAdv?balAdv.session:next;var nextLabel=SESSIONS[nextKey]?SESSIONS[nextKey].label:nextKey;
+debrief.push("Next: "+nextLabel+(balAdv?" \u2014 "+balAdv.msg.split(". ")[0]:""));
 
 
 var nextLine=debrief.length?debrief[debrief.length-1]:null,advice=debrief.slice(0,-1);
