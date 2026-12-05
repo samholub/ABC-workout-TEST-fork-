@@ -15,3 +15,25 @@ test('the workout bottom bar is solid behind the "Tap anywhere" hint', async fun
   // Opaque page colour from just above the hint to the bottom (row 104).
   expect(bg).toContain('rgb(20, 23, 26) calc(100% - 18px)');
 });
+
+test('a short home-screen viewport drops the bottom inset and colours the band under a sheet', async function ({ page }) {
+  // iPhone 16 Pro (874pt screen) on iOS 26+: the viewport is short by the status bar twice over.
+  await page.addInitScript(function () {
+    Object.defineProperty(navigator, 'standalone', { get: function () { return true; } });
+    Object.defineProperty(screen, 'height', { get: function () { return 874; } });
+  });
+  await page.setViewportSize({ width: 402, height: 750 });
+  await page.goto('/index.html');
+  await expect(page.getByText('Recommended')).toBeVisible();
+  expect(await page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); })).toBe(true);
+  var foot = await page.evaluate(function () { return getComputedStyle(document.querySelector('.foot')).paddingBottom; });
+  expect(foot).toBe('8px');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Rest between sets')).toBeVisible();
+  var bg = await page.evaluate(function () { return getComputedStyle(document.documentElement).backgroundColor; });
+  expect(bg).toBe('rgb(29, 33, 37)');
+
+  // A normal viewport (status bar only) keeps the inset.
+  await page.setViewportSize({ width: 402, height: 812 });
+  expect(await page.evaluate(function () { return document.documentElement.classList.contains('vp-short'); })).toBe(false);
+});
