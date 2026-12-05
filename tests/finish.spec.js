@@ -68,3 +68,21 @@ test('logging the last set opens the Complete screen after the cue (row 101)', a
   await page.clock.runFor(5000);
   await expect(page.getByRole('button', { name: /Complete session/ })).toBeVisible();
 });
+
+test('un-ticking the last set before Complete opens cancels it (row 101)', async function ({ page }) {
+  await page.clock.install();
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: /^Session A/ }).last().click();
+  await page.getByRole('button', { name: /Start lifting/i }).click();
+  for (var n = 1; n <= 9; n++) {
+    await page.getByRole('button', { name: '8', exact: true }).first().click();
+    await expect(page.getByText(n + '/9 sets', { exact: true })).toBeVisible();
+    await page.clock.runFor(1000);
+  }
+  // Un-tick the last set straight away: Complete must not open by itself.
+  await page.getByRole('button', { name: 'Un-log set 3' }).last().click();
+  await expect(page.getByText('8/9 sets', { exact: true })).toBeVisible();
+  await page.clock.runFor(4000);
+  await expect(page.getByText('Session A done')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Finish session early/ })).toBeVisible();
+});
