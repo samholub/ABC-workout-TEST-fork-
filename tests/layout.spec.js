@@ -69,13 +69,22 @@ test('the rest card pins below the top row, and Back to session keeps the place 
 });
 
 
-test('Settings opens and closes with the shared overlay motion (row 117)', async function ({ page }) {
+test('Settings slides up to open, as in the ELIM app, and closes with the shared motion (rows 117, 120)', async function ({ page }) {
   await page.goto('/index.html');
   await page.getByRole('button', { name: 'Settings' }).click();
   var panel = page.locator('.sheet-in');
   await expect(panel).toBeVisible();
-  expect(await panel.evaluate(function (el) { return getComputedStyle(el).animationName; })).toBe('panel-in');
+  expect(await panel.evaluate(function (el) { return getComputedStyle(el).animationName; })).toBe('sheet-in');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.panel-out')).toHaveCount(1);
   await expect(panel).toHaveCount(0);
+});
+
+test('a closing overlay takes no taps (row 118)', async function ({ page }) {
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  var closing = page.locator('.panel-out');
+  await expect(closing).toHaveCount(1);
+  expect(await closing.evaluate(function (el) { return getComputedStyle(el).pointerEvents; })).toBe('none');
 });
