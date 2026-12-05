@@ -38,7 +38,17 @@ button:active{transform:scale(.97);filter:brightness(1.08)}
 /* Bottom actions float over the page, which scrolls underneath them. */
 .foot{position:absolute;left:0;right:0;bottom:0;z-index:40;padding:30px 20px max(8px,calc(env(safe-area-inset-bottom) - 12px));background:linear-gradient(to top,rgba(20,23,26,.94) 48%,rgba(20,23,26,0));pointer-events:none}
 .foot>*{pointer-events:auto}
+/* Row 103: Apple-style continuous corners on cards, sheets and buttons where the browser supports it. */
+.glass,.glass-btn,.sheet-in{corner-shape:squircle}
 .padfoot{padding-bottom:calc(106px + env(safe-area-inset-bottom)) !important}
+/* Row 105: iOS 26+ gives the home-screen app a viewport short by the status bar
+   (WebKit 301108), leaving a band at the bottom the app cannot draw in. That band
+   already clears the home indicator, so the app's own bottom inset is dropped, and
+   while a sheet is open the band takes the sheet's colour. */
+.vp-short .foot{padding-bottom:8px}
+.vp-short .padfoot{padding-bottom:106px !important}
+.vp-short .sheet-in{padding-bottom:20px !important}
+html:has(.sheet-in){background:#1D2125}
 .num{caret-color:transparent}
 .num:focus{background:rgba(217,164,65,.10)!important;border-radius:10px}
 input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block}
@@ -87,13 +97,16 @@ input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width
 // ========================================================================
 
 "use strict";
+// Row 105: mark a short home-screen viewport (see the .vp-short CSS). In portrait,
+// a gap to the screen height over 80px is more than the status bar alone.
+(function(){var mark=function(){var short=!!navigator.standalone&&window.innerHeight>window.innerWidth&&screen.height-window.innerHeight>80;document.documentElement.classList.toggle("vp-short",short)};mark();window.addEventListener("resize",mark)})();
 // Row 59: if React never loaded (offline with nothing cached), show a plain page
 // that can still save the training history, then stop.
 if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport=function(){var d={version:21,exportDate:new Date().toISOString(),emergency:true};["wk-lg","wk-st","wk-wt","wk-vd","wk-cr","wk-rs","wk-sc"].forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});d.logs=d["wk-lg"];d.state=d["wk-st"];d.weights=d["wk-wt"];saveJsonFile("abc-workout-backup-"+new Date().toISOString().slice(0,10)+".json",d)};document.body.innerHTML='<div style="font-family:sans-serif;color:#E6E2DA;background:#14171A;min-height:100vh;padding:40px 24px"><h2>App could not load</h2><p>No connection and the app files are not cached. Your history is still on this phone.</p><button onclick="__rawExport()" style="padding:14px 18px;font-size:16px;border-radius:10px;border:none;background:#D9A441;color:#1D2125">Save a backup</button><p style="color:#A3ABB0">Then reopen the app when you have signal.</p></div>';throw new Error("React unavailable")}
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=92;
+var APP_VERSION=97;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
@@ -695,6 +708,9 @@ var _srpe=useState(0),sessionRPE=_srpe[0],setSessionRPE=_srpe[1];
 // re-checking, or editing a logged set, never restarts the rest timer, the cues or
 // the jump to the next exercise.
 var cuedRef=useRef({});
+// Row 101: the last set opens the Complete screen once the "session done" cue has
+// played (about 3s); leaving the workout first cancels it.
+var doneTimer=useRef(null);useEffect(function(){return function(){clearTimeout(doneTimer.current)}},[screen]);
 useEffect(function(){if(screen!=="workout"||!activeEx)return;var t=setTimeout(function(){var el=document.getElementById("ex-"+activeEx);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"nearest"})},60);return function(){clearTimeout(t)}},[activeEx]);
 // Fewer taps (row 90): handlers per exercise, so a tap anywhere or a timed set can log the current set.
 var setHandlers=useRef({});var logRef=useRef(null);var kbOpen=useRef(false);
@@ -1051,7 +1067,7 @@ var isActive=activeEx===ex.id;
 var prog=getProgression(ex.id,logs,readiness,getSessionCount(logs));if(carryWarn&&ex.isCarry&&prog&&prog.type==="progress")prog=null;
 var ghost=getGhostSets(ex.id,logs);
 var sugLoad=getSuggestedLoad(ex.id,logs,readiness,getSessionCount(logs),carryWarn&&ex.isCarry);
-var handleSets=setHandlers.current[ex.id]=function(ns){var u=Object.assign({},exData);u[ex.id]=ns;setExData(u);if(ns.some(function(st,i){return st.completed&&!(exData[ex.id]&&exData[ex.id][i]&&exData[ex.id][i].completed)})){setWork(null);setRestZero(false)}
+var handleSets=setHandlers.current[ex.id]=function(ns){clearTimeout(doneTimer.current);var u=Object.assign({},exData);u[ex.id]=ns;setExData(u);if(ns.some(function(st,i){return st.completed&&!(exData[ex.id]&&exData[ex.id][i]&&exData[ex.id][i].completed)})){setWork(null);setRestZero(false)}
 var old=exData[ex.id];
 var jd=ns.findIndex(function(s,i){return s.completed&&!(old&&old[i]&&old[i].completed)});
 var uncompletedOrEdited=old&&ns.some(function(s,i){return old[i]&&old[i].completed&&(s.completed!==old[i].completed||s.weight!==old[i].weight||s.reps!==old[i].reps)});
@@ -1063,14 +1079,15 @@ var leftEx=sess.exercises.find(function(x){return!(x.id===ex.id?ns:(u[x.id]||[])
 if(fresh&&leftEx){var completedSet=ns[jd];var adaptedDur=getAdaptiveRest(restDur,completedSet.rpe);var midRound=false;if(circuitMode){var co=sess.exercises,cix=co.findIndex(function(x){return x.id===ex.id});for(var ck=1;ck<co.length;ck++){var cj=(cix+ck)%co.length;if(!(co[cj].id===ex.id?ns:(u[co[cj].id]||[])).every(function(s){return s.completed})){midRound=cj>cix;break}}}if(midRound)adaptedDur=CIRCUIT_SWITCH;setAdaptiveRestLabel(midRound?"Switch to the next exercise":adaptedDur!==restDur?"Adjusted for RPE "+completedSet.rpe:null);setTimerKey(Date.now());var nc=(jd<ns.length-1||circuitMode)?(nextSetCue(ex.id,u)||{}):{cue:introCue(leftEx,u,"Next: "),label:exLabel(leftEx)+"\n"+nSets(leftEx.sets)+" of "+sayReps(leftEx.reps)};setFloatTimer({exId:ex.id,setIdx:jd,duration:adaptedDur,ends:Date.now()+adaptedDur*1000,nextCue:nc.cue,nextLabel:nc.label});speak(["rest-"+adaptedDur])}
 var justDone=ns.every(function(s){return s.completed});
 if(justDone&&fresh){var nextEx=null;for(var ni=0;ni<sess.exercises.length;ni++){var nid=sess.exercises[ni].id;var nsets=nid===ex.id?ns:(u[nid]||[]);if(!nsets.every(function(s){return s.completed})){nextEx=nid;break}}
-if(nextEx)setTimeout(function(){setActiveEx(nextEx)},400);else speak(["session-done"])}};
+if(nextEx)setTimeout(function(){setActiveEx(nextEx)},400);else{speak(["session-done"]);clearTimeout(doneTimer.current);doneTimer.current=setTimeout(function(){setWork(null);setScreen(function(sc){return sc==="workout"?"complete":sc})},3000)}}};
 return e(ExerciseCard,{key:ex.id,exercise:ex,setData:exSets,lastWeight:lastWeights[ex.id]||0,
 progression:prog,
 ghostSets:ghost,carryAdvisory:carryWarn&&ex.isCarry,suggestedLoad:sugLoad,
 carryType:carryType,onCarryTypeChange:changeCarry,
 isExpanded:isActive,onToggle:function(){setActiveEx(isActive?null:ex.id)},
 onUpdate:handleSets})})),
-e("div",{className:"foot"},
+// Row 104: solid behind the "Tap anywhere" hint, so a row passing under the bar never shows through it.
+e("div",{className:"foot",style:{background:"linear-gradient(to top,#14171A calc(100% - 18px),rgba(20,23,26,0))"}},
 (function(){if(allDone||work||(floatTimer&&!restZero))return null;var t=currentTarget();return t?e("div",{style:{textAlign:"center",fontSize:15,color:T.sec,marginBottom:10}},"Tap anywhere to log set "+(t.idx+1)+" of "+t.total):null})(),
 e("button",{onClick:function(){setWork(null);setScreen("complete")},className:allDone?undefined:"glass-btn",style:{width:"100%",padding:16,background:allDone?sess.color:undefined,border:allDone?"none":undefined,borderRadius:16,cursor:"pointer",color:allDone?T.bg:T.sec,fontSize:17,fontWeight:allDone?700:500}},allDone?"Complete session":"Finish session early")))
 }
