@@ -65,10 +65,11 @@ input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width
 @keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
-@keyframes panel-in{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
+@keyframes sheet-in{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pop-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes panel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(32px)}}
 @keyframes fade-out{from{opacity:1}to{opacity:0}}
-.screen-in{animation:screen-in .2s var(--ease) backwards}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in,.pop-in{animation:panel-in .28s var(--ease) both}.panel-out{animation:panel-out .2s var(--ease) both;pointer-events:none}.fade-out{animation:fade-out .2s var(--ease) both}
+.screen-in{animation:screen-in .2s var(--ease) backwards}.reveal{animation:reveal .2s var(--ease) both}.fade-in{animation:fade-in .2s var(--ease) both}.sheet-in{animation:sheet-in .28s var(--ease) both}.pop-in{animation:pop-in .2s var(--ease) both}.panel-out{animation:panel-out .2s var(--ease) both;pointer-events:none}.fade-out{animation:fade-out .2s var(--ease) both}
 .seg>button{transition:background-color .12s ease,color .12s ease,transform .09s ease}
 .bar{width:100%;height:100%;transform-origin:left;transition:transform 1s linear}
 .row-solid{background:rgba(31,35,40,.92);border:1px solid rgba(255,255,255,.07);box-shadow:0 1px 0 rgba(255,255,255,.04) inset;content-visibility:auto;contain-intrinsic-size:auto 76px}
@@ -112,7 +113,7 @@ if(typeof React==="undefined"||typeof ReactDOM==="undefined"){window.__rawExport
 var R=React,RD=ReactDOM,useState=R.useState,useEffect=R.useEffect,useCallback=R.useCallback,useRef=R.useRef,e=R.createElement;
 var S={get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(x){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));idbSet(k,v);return true}catch(x){return false}}};
 var KEYS={state:"wk-st",logs:"wk-lg",weights:"wk-wt",videos:"wk-vd",carry:"wk-cr",rest:"wk-rs",sessions:"wk-sc",draft:"wk-draft",voice:"wk-vc",logMode:"wk-lm",workSecs:"wk-ws",backupTs:"wk-bk",schemaVersion:"wk-schema-version"};
-var APP_VERSION=112;
+var APP_VERSION=113;
 
 var _idbDB=null;
 function initDB(){return new Promise(function(resolve,reject){if(_idbDB){resolve(_idbDB);return}var req=indexedDB.open("WorkoutAppDB",1);req.onupgradeneeded=function(e){e.target.result.createObjectStore("keyval")};req.onsuccess=function(e){_idbDB=e.target.result;resolve(_idbDB)};req.onerror=function(){reject(req.error)}})}
