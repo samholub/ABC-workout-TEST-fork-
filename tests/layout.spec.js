@@ -79,3 +79,12 @@ test('Settings opens and closes with the shared overlay motion (row 117)', async
   await expect(page.locator('.panel-out')).toHaveCount(1);
   await expect(panel).toHaveCount(0);
 });
+
+test('a closing overlay takes no taps (row 118)', async function ({ page }) {
+  await page.goto('/index.html');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  var closing = page.locator('.panel-out');
+  await expect(closing).toHaveCount(1);
+  expect(await closing.evaluate(function (el) { return getComputedStyle(el).pointerEvents; })).toBe('none');
+});
